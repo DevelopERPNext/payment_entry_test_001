@@ -153,6 +153,8 @@ def create_payment_entry_from_sales_invoice(doc, method=None):
 
 # -------- START Purchase Receipt Doctype that opens a dialog to add batch numbers manually or via CSV  ---------
 
+
+
 @frappe.whitelist()
 def save_batch_details(batch_details, item_code, warehouse, purchase_receipt):
     import json
@@ -160,7 +162,8 @@ def save_batch_details(batch_details, item_code, warehouse, purchase_receipt):
     batch_details = json.loads(batch_details)
     purchase_receipt_doc = frappe.get_doc("Purchase Receipt", purchase_receipt)
 
-    item_qty = next((item.qty for item in purchase_receipt_doc.items if item.item_code == item_code), None)
+    # item_qty = next((item.qty for item in purchase_receipt_doc.items if item.item_code == item_code), None)
+    item_qty = next((item.stock_qty for item in purchase_receipt_doc.items if item.item_code == item_code), None)
     if item_qty is None:
         frappe.throw(f"Item {item_code} not found in the Purchase Receipt.")
 
