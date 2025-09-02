@@ -289,6 +289,7 @@ doctype_js = {
     "Journal Entry": "public/js/payment_entry_js.js",
     "Mode of Payment": "public/js/payment_entry_js.js",
     "Purchase Invoice": "public/js/payment_entry_js.js",
+    "Material Request": "public/js/payment_entry_js.js",
 }
 
 

@@ -311,5 +311,47 @@
   "read_only": 0,
   "mandatory": 0,
   "sync_on_migrate": 1
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Material Request",
+    "module": "Payment Entry Test 001",
+    "name": "section_break_1_aa_mr",
+    "fieldname": "section_break_1_aa_mr",
+    "fieldtype": "Section Break",
+    "insert_after": "items"
+  },
+ {
+   "doctype": "Custom Field",
+   "dt": "Material Request",
+   "module": "Payment Entry Test 001",
+   "name": "item_stock_details_test_0004_aa_mr",
+   "fieldname": "item_stock_details_test_0004_aa_mr",
+   "fieldtype": "Table",
+   "label": "Table Item Stock Details test_0004_aa_MR",
+   "options": "item_stock_details_test_0004",
+   "insert_after": "section_break_1_aa_mr",
+   "sync_on_migrate": 1
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Material Request",
+    "module": "Payment Entry Test 001",
+    "name": "column_break_1_aa_mr",
+    "fieldname": "column_break_1_aa_mr",
+    "fieldtype": "Column Break",
+    "insert_after": "item_stock_details_test_0004_aa_mr"
+  },
+ {
+   "doctype": "Custom Field",
+   "dt": "Material Request",
+   "module": "Payment Entry Test 001",
+   "name": "item_last_invoices_test_0005_aa_mr",
+   "fieldname": "item_last_invoices_test_0005_aa_mr",
+   "fieldtype": "Table",
+   "label": "Table Item Last Invoices test_0004_aa_MR",
+   "options": "item_last_invoices_test_0005",
+   "insert_after": "column_break_1_aa_mr",
+   "sync_on_migrate": 1
   }
 ]

@@ -1231,22 +1231,41 @@ def auto_assign_naming_series_for_sales_invoices(doc, method):
 
         if doc.get("branch_link_mode_of_payment_a_002"):
             if doc.branch_link_mode_of_payment_a_002 == "الكيلو ٨":
-                naming_series = "Return-K8-.YYYY-.####"
+                naming_series = "Return-K8-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "الكيلو ١٤":
-                naming_series = "Return-K14-.YYYY-.####"
+                naming_series = "Return-K14-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "الكيلو ١٤ ورشة":
-                naming_series = "Return-WR-.YYYY-.####"
+                naming_series = "Return-WR-.YYYY.-.####"
+
+            # elif doc.branch_link_mode_of_payment_a_002 == "المدينة المنورة":
+            #     naming_series = "Return-MD-.YYYY.-.####"
+            # elif doc.branch_link_mode_of_payment_a_002 == "مكه":
+            #     naming_series = "Return-MK-.YYYY.-.####"
+
             elif doc.branch_link_mode_of_payment_a_002 == "المدينة المنورة":
-                naming_series = "Return-MD-.YYYY-.####"
+                # naming_series = "MD-.YYYY-.####"
+                if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
+                    # naming_series = "MD-.YYYY-.####"
+                    naming_series = "Return-MD-CASH-.YYYY.-.####"
+                elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+                    naming_series = "Return-MD-CREDIT-.YYYY.-.####"
+                else:
+                    naming_series = "Return-MD-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "مكه":
-                naming_series = "Return-MK-.YYYY-.####"
+                # naming_series = "MK-.YYYY-.####"
+                if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
+                    naming_series = "Return-MK-CASH-.YYYY.-.####"
+                elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+                    naming_series = "Return-MK-CREDIT-.YYYY.-.####"
+                else:
+                    naming_series = "Return-MK-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "مصنع 1":
                 if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
-                    naming_series = "Return-MF-CASH-.YYYY-.####"
+                    naming_series = "Return-MF-CASH-.YYYY.-.####"
                 elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
-                    naming_series = "Return-MF-CREDIT-.YYYY-.####"
+                    naming_series = "Return-MF-CREDIT-.YYYY.-.####"
                 elif doc.select_sales_transactions_a_001 == "مبيعات التصدير":
-                    naming_series = "Return-MF-EXPORT-.YYYY-.####"
+                    naming_series = "Return-MF-EXPORT-.YYYY.-.####"
                 # else:
                 #     frappe.msgprint(
                 #         f"برجاء إختيار نوع فاتورة المرتجع من الإختيارات أولاً",
@@ -1257,7 +1276,7 @@ def auto_assign_naming_series_for_sales_invoices(doc, method):
                 # #     naming_series = "Return-MF-.YYYY-.####"
             else:
                 # naming_series = "Return-ACC-SINV-.YYYY.-"
-                naming_series = "Return-MF-CASH-.YYYY-.####"
+                naming_series = "Return-MF-CASH-.YYYY.-.####"
         else:
             naming_series = "Return-ACC-SINV-.YYYY.-"
     else:
@@ -1265,43 +1284,48 @@ def auto_assign_naming_series_for_sales_invoices(doc, method):
             if doc.branch_link_mode_of_payment_a_002 == "الكيلو ٨":
                 # naming_series = "K8-.YYYY-.####"
                 if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
-                    naming_series = "K8-.YYYY-.####"
+                    naming_series = "K8-.YYYY.-.####"
                 else:
-                    naming_series = "K8-.YYYY-.####"
+                    naming_series = "K8-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "الكيلو ١٤":
                 # naming_series = "K14-.YYYY-.####"
                 if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
-                    naming_series = "K14-.YYYY-.####"
+                    naming_series = "K14-.YYYY.-.####"
                 else:
-                    naming_series = "K14-.YYYY-.####"
+                    naming_series = "K14-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "الكيلو ١٤ ورشة":
                 # naming_series = "WR-.YYYY-.####"
                 if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
-                    naming_series = "WR-.YYYY-.####"
+                    naming_series = "WR-.YYYY.-.####"
                 else:
-                    naming_series = "WR-.YYYY-.####"
+                    naming_series = "WR-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "المدينة المنورة":
                 # naming_series = "MD-.YYYY-.####"
                 if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
-                    naming_series = "MD-.YYYY-.####"
+                    # naming_series = "MD-.YYYY-.####"
+                    naming_series = "MD-CASH-.YYYY.-.####"
+                elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+                    naming_series = "MD-CREDIT-.YYYY.-.####"
                 else:
-                    naming_series = "MD-.YYYY-.####"
+                    naming_series = "MD-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "مكه":
                 # naming_series = "MK-.YYYY-.####"
                 if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
-                    naming_series = "MK-.YYYY-.####"
+                    naming_series = "MK-CASH-.YYYY.-.####"
+                elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+                    naming_series = "MK-CREDIT-.YYYY.-.####"
                 else:
-                    naming_series = "MK-.YYYY-.####"
+                    naming_series = "MK-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "مصنع 1":
                 if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
-                    naming_series = "MF-CASH-.YYYY-.####"
+                    naming_series = "MF-CASH-.YYYY.-.####"
                 elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
-                    naming_series = "MF-CREDIT-.YYYY-.####"
+                    naming_series = "MF-CREDIT-.YYYY.-.####"
                 elif doc.select_sales_transactions_a_001 == "مبيعات التصدير":
-                    naming_series = "MF-EXPORT-.YYYY-.####"
+                    naming_series = "MF-EXPORT-.YYYY.-.####"
                 else:
                     # naming_series = "MF-.YYYY-.####"
-                    naming_series = "MF-CASH-.YYYY-.####"
+                    naming_series = "MF-CASH-.YYYY.-.####"
             else:
                 naming_series = "ACC-SINV-.YYYY.-"
         else:
@@ -1354,51 +1378,89 @@ def compute_expected_naming_series(doc):
     if doc.get("is_return"):
         if doc.get("branch_link_mode_of_payment_a_002"):
             if doc.branch_link_mode_of_payment_a_002 == "الكيلو ٨":
-                naming_series = "Return-K8-.YYYY-.####"
+                naming_series = "Return-K8-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "الكيلو ١٤":
-                naming_series = "Return-K14-.YYYY-.####"
+                naming_series = "Return-K14-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "الكيلو ١٤ ورشة":
-                naming_series = "Return-WR-.YYYY-.####"
+                naming_series = "Return-WR-.YYYY.-.####"
+
+            # elif doc.branch_link_mode_of_payment_a_002 == "المدينة المنورة":
+            #     naming_series = "Return-MD-.YYYY.-.####"
+            # elif doc.branch_link_mode_of_payment_a_002 == "مكه":
+            #     naming_series = "Return-MK-.YYYY.-.####"
+
             elif doc.branch_link_mode_of_payment_a_002 == "المدينة المنورة":
-                naming_series = "Return-MD-.YYYY-.####"
+                # naming_series = "MD-.YYYY-.####"
+                if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
+                    # naming_series = "MD-.YYYY-.####"
+                    naming_series = "Return-MD-CASH-.YYYY.-.####"
+                elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+                    naming_series = "Return-MD-CREDIT-.YYYY.-.####"
+                else:
+                    naming_series = "Return-MD-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "مكه":
-                naming_series = "Return-MK-.YYYY-.####"
+                # naming_series = "MK-.YYYY-.####"
+                if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
+                    naming_series = "Return-MK-CASH-.YYYY.-.####"
+                elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+                    naming_series = "Return-MK-CREDIT-.YYYY.-.####"
+                else:
+                    naming_series = "Return-MK-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "مصنع 1":
                 if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
-                    naming_series = "Return-MF-CASH-.YYYY-.####"
+                    naming_series = "Return-MF-CASH-.YYYY.-.####"
                 elif doc.get("select_sales_transactions_a_001") == "مبيعات - آجل":
-                    naming_series = "Return-MF-CREDIT-.YYYY-.####"
+                    naming_series = "Return-MF-CREDIT-.YYYY.-.####"
                 elif doc.get("select_sales_transactions_a_001") == "مبيعات التصدير":
-                    naming_series = "Return-MF-EXPORT-.YYYY-.####"
+                    naming_series = "Return-MF-EXPORT-.YYYY.-.####"
                 # else:
                 #     naming_series = "Return-MF-.YYYY-.####"
             else:
                 # naming_series = "Return-ACC-SINV-.YYYY.-"
-                naming_series = "Return-MF-CASH-.YYYY-.####"
+                naming_series = "Return-MF-CASH-.YYYY.-.####"
         else:
             naming_series = "Return-ACC-SINV-.YYYY.-"
     else:
         if doc.get("branch_link_mode_of_payment_a_002"):
             if doc.branch_link_mode_of_payment_a_002 == "الكيلو ٨":
-                naming_series = "K8-.YYYY-.####"
+                naming_series = "K8-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "الكيلو ١٤":
-                naming_series = "K14-.YYYY-.####"
+                naming_series = "K14-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "الكيلو ١٤ ورشة":
-                naming_series = "WR-.YYYY-.####"
+                naming_series = "WR-.YYYY.-.####"
+
+            # elif doc.branch_link_mode_of_payment_a_002 == "المدينة المنورة":
+            #     naming_series = "MD-.YYYY.-.####"
+            # elif doc.branch_link_mode_of_payment_a_002 == "مكه":
+            #     naming_series = "MK-.YYYY.-.####"
+
             elif doc.branch_link_mode_of_payment_a_002 == "المدينة المنورة":
-                naming_series = "MD-.YYYY-.####"
+                # naming_series = "MD-.YYYY-.####"
+                if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
+                    # naming_series = "MD-.YYYY-.####"
+                    naming_series = "MD-CASH-.YYYY.-.####"
+                elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+                    naming_series = "MD-CREDIT-.YYYY.-.####"
+                else:
+                    naming_series = "MD-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "مكه":
-                naming_series = "MK-.YYYY-.####"
+                # naming_series = "MK-.YYYY-.####"
+                if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
+                    naming_series = "MK-CASH-.YYYY.-.####"
+                elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+                    naming_series = "MK-CREDIT-.YYYY.-.####"
+                else:
+                    naming_series = "MK-.YYYY.-.####"
             elif doc.branch_link_mode_of_payment_a_002 == "مصنع 1":
                 if doc.get("select_sales_transactions_a_001") == "مبيعات نقدية":
-                    naming_series = "MF-CASH-.YYYY-.####"
+                    naming_series = "MF-CASH-.YYYY.-.####"
                 elif doc.get("select_sales_transactions_a_001") == "مبيعات - آجل":
-                    naming_series = "MF-CREDIT-.YYYY-.####"
+                    naming_series = "MF-CREDIT-.YYYY.-.####"
                 elif doc.get("select_sales_transactions_a_001") == "مبيعات التصدير":
-                    naming_series = "MF-EXPORT-.YYYY-.####"
+                    naming_series = "MF-EXPORT-.YYYY.-.####"
                 else:
                     # naming_series = "MF-.YYYY-.####"
-                    naming_series = "MF-CASH-.YYYY-.####"
+                    naming_series = "MF-CASH-.YYYY.-.####"
             else:
                 naming_series = "ACC-SINV-.YYYY.-"
         else:
