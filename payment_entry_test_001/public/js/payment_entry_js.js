@@ -1414,6 +1414,124 @@ frappe.ui.form.on('Sales Invoice', {
 
 
 
+
+// =============================================
+// =============================================
+
+
+
+
+
+// ==============================================
+// ==============================================
+
+
+
+// -------- START  Stock and Invoice Details Fetcher for Material Request Item ---------
+
+
+frappe.ui.form.on('Material Request Item', {
+    item_code: function(frm, cdt, cdn) {
+        let row = locals[cdt][cdn];
+
+        if (row.item_code) {
+            frappe.call({
+                method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.get_item_stock_details",
+                args: {
+                    item_code: row.item_code
+                },
+                callback: function(r) {
+                    if (r.message) {
+                        frm.clear_table('item_stock_details_test_0004_aa_mr');
+
+                        r.message.stock_details.forEach((stock) => {
+                            if (stock.actual_qty !== 0 || stock.reserved_qty !== 0) {
+                                let child = frm.add_child('item_stock_details_test_0004_aa_mr');
+                                frappe.model.set_value(child.doctype, child.name, 'warehouse', stock.warehouse);
+                                frappe.model.set_value(child.doctype, child.name, 'quantity_available', stock.actual_qty);
+                                frappe.model.set_value(child.doctype, child.name, 'reserved_quantity', stock.reserved_qty);
+                            }
+                        });
+
+                        frm.refresh_field('item_stock_details_test_0004_aa_mr');
+                    }
+                }
+            });
+
+            frappe.call({
+                method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.get_last_invoices",
+                args: {
+                    item_code: row.item_code
+                },
+                callback: function(r) {
+                    if (r.message) {
+                        frm.clear_table('item_last_invoices_test_0005_aa_mr');
+
+                        r.message.last_invoices.forEach((invoice) => {
+                            let child = frm.add_child('item_last_invoices_test_0005_aa_mr');
+                            frappe.model.set_value(child.doctype, child.name, 'invoice_number', invoice.invoice_no);
+                            frappe.model.set_value(child.doctype, child.name, 'invoice_date', invoice.posting_date);
+                            frappe.model.set_value(child.doctype, child.name, 'last_sold_price', invoice.rate);
+                        });
+
+                        frm.refresh_field('item_last_invoices_test_0005_aa_mr');
+                    }
+                }
+            });
+        }
+    }
+});
+
+
+
+
+
+// -------- END Stock and Invoice Details Fetcher for Material Request Item ------------
+
+
+
+
+// ==============================================
+// ==============================================
+
+
+// ==========  START Clear the child tables  - Material Request ============
+
+frappe.ui.form.on('Material Request', {
+    before_save: function(frm) {
+        frm.clear_table('item_stock_details_test_0004_aa_mr');
+        frm.clear_table('item_last_invoices_test_0005_aa_mr');
+
+        frm.refresh_field('item_stock_details_test_0004_aa_mr');
+        frm.refresh_field('item_last_invoices_test_0005_aa_mr');
+    }
+});
+
+// ==========  END Clear the child tables  - Material Request ==============
+
+
+
+
+
+
+
+
+
+
+
+
+// =============================================
+// =============================================
+
+
+
+
+
+
+
+
+
+
 // ==============================================
 // ==============================================
 
