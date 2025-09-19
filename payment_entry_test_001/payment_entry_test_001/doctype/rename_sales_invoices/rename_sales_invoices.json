@@ -1,0 +1,43 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-09-19 16:15:45.787702",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rename_sales_invoices_yyyy"
+ ],
+ "fields": [
+  {
+   "default": "0",
+   "fieldname": "rename_sales_invoices_yyyy",
+   "fieldtype": "Check",
+   "label": "(2028) Rename Sales Invoices To YYYY"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2025-09-19 16:18:53.046657",
+ "modified_by": "Administrator",
+ "module": "Payment Entry Test 001",
+ "name": "rename_sales_invoices",
+ "owner": "m.khatab@punditnet.com",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
