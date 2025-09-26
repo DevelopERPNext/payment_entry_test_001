@@ -353,5 +353,33 @@
    "options": "item_last_invoices_test_0005",
    "insert_after": "column_break_1_aa_mr",
    "sync_on_migrate": 1
-  }
+  },
+  {
+  "doctype": "Custom Field",
+  "dt": "Sales Invoice",
+  "module": "Payment Entry Test 001",
+  "name": "data_party_link_a_001_aa",
+  "fieldname": "data_party_link_a_001_aa",
+  "fieldtype": "Data",
+  "label": "Party Link",
+  "insert_after": "branch_link_mode_of_payment_a_002",
+  "default": 0,
+  "allow_on_submit": 0,
+  "read_only": 1,
+  "sync_on_migrate": 1
+ },
+  {
+  "doctype": "Custom Field",
+  "dt": "Sales Invoice",
+  "module": "Payment Entry Test 001",
+  "name": "data_invoice_type_a_001_aa",
+  "fieldname": "data_invoice_type_a_001_aa",
+  "fieldtype": "Data",
+  "label": "Invoice type",
+  "insert_after": "data_party_link_a_001_aa",
+  "default": 0,
+  "allow_on_submit": 0,
+  "read_only": 1,
+  "sync_on_migrate": 1
+ }
 ]

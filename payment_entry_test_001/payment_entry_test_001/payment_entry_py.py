@@ -588,6 +588,10 @@ def create_payment_entry_from_sales_invoice_duplicate_2(doc, method=None):
 # ======= START Create payment entry from Sales Invoice Duplicate_3 Cash Only ==============
 
 
+
+
+
+
 @frappe.whitelist()
 def create_payment_entry_from_sales_invoice_duplicate_3_cash_only(doc, method=None):
     """
@@ -609,15 +613,20 @@ def create_payment_entry_from_sales_invoice_duplicate_3_cash_only(doc, method=No
         #     sales_invoice = doc
         # # ========================
 
-        # # Fetch Data "branch_link_mode_of_payment_a_002" from Sales Inoice
-        # fetch_detail_branch_link_mode_of_payment_a_002 = frappe.get_all(
-        #     "Sales Invoice",
-        #     filters={"name": doc.name},
-        #     fields=["branch_link_mode_of_payment_a_002", ],
-        # )
-        # fetch_detail_branch_link_mode_of_payment_a_002_info = fetch_detail_branch_link_mode_of_payment_a_002[0].get('branch_link_mode_of_payment_a_002')
-        #
-        # # frappe.msgprint(str(fetch_detail_branch_link_mode_of_payment_a_002_info))
+        # --- 1) Check Party Link: if exists,
+        customer = getattr(sales_invoice, "customer", None)
+        if customer and frappe.db.exists("Party Link", {"secondary_party": customer}):
+            frappe.msgprint(
+                f"Customer {customer} is registered in Party Link. Ignoring sales transaction update.",
+                alert=True
+            )
+            try:
+                frappe.db.set_value("Sales Invoice", sales_invoice.name, "ignore_fetch_sales_transaction", 1)
+            except Exception:
+                frappe.log_error(f"Unable to set ignore_fetch_sales_transaction for {sales_invoice.name}")
+            return None
+        
+
 
         if doc.select_sales_transactions_a_001 == "مبيعات نقدية":
 
@@ -748,6 +757,314 @@ def create_payment_entry_from_sales_invoice_duplicate_3_cash_only(doc, method=No
         frappe.throw(f"Error creating Payment Entry: {str(e)}")
 
 
+
+
+# # ========================================================
+# # ========================================================
+#
+#
+# # ========================================================
+# # ========================================================
+#
+# @frappe.whitelist()
+# def create_payment_entry_from_sales_invoice_duplicate_3_cash_only(doc, method=None):
+#     """
+#     create payment entry from sales invoice Duplicate_3 Cash Only
+#     If the customer exists in Party Link (secondary_party), do NOT create payment entry.
+#     """
+#     try:
+#         if isinstance(doc, str):
+#             if frappe.db.exists("Sales Invoice", doc):
+#                 sales_invoice = frappe.get_doc("Sales Invoice", doc)
+#             else:
+#                 return None
+#         else:
+#             sales_invoice = doc
+#
+#         # --- 1) Check Party Link: if exists,
+#         customer = getattr(sales_invoice, "customer", None)
+#         if customer and frappe.db.exists("Party Link", {"secondary_party": customer}):
+#             frappe.msgprint(
+#                 f"Customer {customer} is registered in Party Link. Ignoring sales transaction update.",
+#                 alert=True
+#             )
+#             try:
+#                 frappe.db.set_value("Sales Invoice", sales_invoice.name, "ignore_fetch_sales_transaction", 1)
+#             except Exception:
+#                 frappe.log_error(f"Unable to set ignore_fetch_sales_transaction for {sales_invoice.name}")
+#             return None
+#
+#         # --- proceed only for "مبيعات نقدية" ---
+#         if sales_invoice.select_sales_transactions_a_001 != "مبيعات نقدية":
+#             return None
+#
+#         branch_link = frappe.get_value("Sales Invoice", sales_invoice.name, "branch_link_mode_of_payment_a_002")
+#         if not branch_link:
+#             frappe.msgprint("Branch link mode of payment not found in Sales Invoice.", alert=True)
+#             return None
+#
+#         mode_of_payment_data = frappe.get_all(
+#             "Mode of Payment",
+#             filters={"branch_link_mode_of_payment_a_001": branch_link},
+#             fields=["name", "type", "branch_link_mode_of_payment_a_001"],
+#             limit_page_length=1
+#         )
+#
+#         if not mode_of_payment_data:
+#             frappe.throw("No matching Mode of Payment found for the branch link.")
+#
+#         mode_of_payment_name = mode_of_payment_data[0].get("name")
+#         if not mode_of_payment_name:
+#             frappe.throw("Mode of Payment name not found.")
+#
+#         mop_doc = frappe.get_doc("Mode of Payment", mode_of_payment_name)
+#
+#         default_account = None
+#         if getattr(mop_doc, "accounts", None):
+#             for acct in mop_doc.accounts:
+#                 if acct.default_account:
+#                     default_account = acct.default_account
+#                     break
+#
+#         if not default_account:
+#             frappe.throw("No accounts linked to this Mode of Payment or no default_account defined.")
+#
+#         if not getattr(sales_invoice, "data_check_sales_transactions_a_001", False):
+#             return None
+#
+#         # --- Create Payment Entry ---
+#         payment_entry = frappe.new_doc("Payment Entry")
+#         payment_entry.payment_type = "Receive"
+#         payment_entry.party_type = "Customer"
+#         payment_entry.party = sales_invoice.customer
+#         payment_entry.posting_date = nowdate()
+#         payment_entry.company = sales_invoice.company
+#
+#         payment_entry.mode_of_payment = mode_of_payment_name
+#
+#         outstanding = sales_invoice.outstanding_amount or 0.0
+#         payment_entry.paid_amount = outstanding
+#         payment_entry.received_amount = outstanding
+#         payment_entry.reference_no = sales_invoice.name
+#         payment_entry.reference_date = sales_invoice.posting_date
+#
+#         if sales_invoice.currency and sales_invoice.company_currency and (sales_invoice.currency != sales_invoice.company_currency):
+#             exchange_rate = frappe.get_value('Currency Exchange', {
+#                 'from_currency': sales_invoice.currency,
+#                 'to_currency': sales_invoice.company_currency,
+#                 'transaction_date': sales_invoice.posting_date
+#             }, 'exchange_rate')
+#
+#             if not exchange_rate:
+#                 frappe.throw(
+#                     f"Exchange rate not found for {sales_invoice.currency} to {sales_invoice.company_currency}."
+#                 )
+#
+#             payment_entry.target_exchange_rate = exchange_rate
+#         else:
+#             payment_entry.target_exchange_rate = 1
+#
+#         payment_entry.paid_to = default_account
+#         payment_entry.paid_to_account_currency = getattr(sales_invoice, "company_currency", None)
+#
+#         payment_entry.append("references", {
+#             "reference_doctype": "Sales Invoice",
+#             "reference_name": sales_invoice.name,
+#             "total_amount": sales_invoice.grand_total or 0.0,
+#             "outstanding_amount": outstanding,
+#             "allocated_amount": outstanding
+#         })
+#
+#         payment_entry.insert(ignore_permissions=True)
+#         payment_entry.submit()
+#
+#         try:
+#             if "payments" in [d.fieldname for d in sales_invoice.meta.get_table_fields()]:
+#                 sales_invoice.append("payments", {
+#                     "payment_entry": payment_entry.name,
+#                     "amount": outstanding
+#                 })
+#                 sales_invoice.save()
+#         except Exception:
+#             frappe.log_error(f"Failed to append payment to Sales Invoice {sales_invoice.name}")
+#
+#         frappe.msgprint(
+#             f"Payment Entry {payment_entry.name} has been created and linked to Sales Invoice {sales_invoice.name}.",
+#             alert=True
+#         )
+#
+#         return payment_entry.name
+#
+#     except Exception as e:
+#         frappe.log_error(message=frappe.get_traceback(), title="Error in create_payment_entry_from_sales_invoice_duplicate_3_cash_only")
+#         frappe.throw(f"Error creating Payment Entry: {str(e)}")
+
+
+
+
+# ========================================================
+# ========================================================
+#
+# @frappe.whitelist()
+# def create_payment_entry_from_sales_invoice_duplicate_3_cash_only(doc, method=None):
+#     """
+#         create payment entry from sales invoice Duplicate_3 Cash Only
+#
+#     """
+#     try:
+#         # if isinstance(doc, str):
+#         #     sales_invoice = frappe.get_doc("Sales Invoice", doc)
+#
+#         sales_invoice = doc
+#
+#         # frappe.msgprint(str(sales_invoice))
+#
+#         # # ========================
+#         # if isinstance(doc, str):
+#         #     sales_invoice = frappe.get_doc("Sales Invoice", doc)
+#         # else:
+#         #     sales_invoice = doc
+#         # # ========================
+#
+#         # # Fetch Data "branch_link_mode_of_payment_a_002" from Sales Inoice
+#         # fetch_detail_branch_link_mode_of_payment_a_002 = frappe.get_all(
+#         #     "Sales Invoice",
+#         #     filters={"name": doc.name},
+#         #     fields=["branch_link_mode_of_payment_a_002", ],
+#         # )
+#         # fetch_detail_branch_link_mode_of_payment_a_002_info = fetch_detail_branch_link_mode_of_payment_a_002[0].get('branch_link_mode_of_payment_a_002')
+#         #
+#         # # frappe.msgprint(str(fetch_detail_branch_link_mode_of_payment_a_002_info))
+#
+#         if doc.select_sales_transactions_a_001 == "مبيعات نقدية":
+#
+#             # Fetch "branch_link_mode_of_payment_a_002" from the Sales Invoice
+#             fetch_detail_branch_link_mode_of_payment_a_002 = frappe.get_value(
+#                 "Sales Invoice",
+#                 sales_invoice.name,
+#                 "branch_link_mode_of_payment_a_002"
+#             )
+#
+#             if not fetch_detail_branch_link_mode_of_payment_a_002:
+#                 frappe.msgprint(
+#                     "Branch link mode of payment not found in Sales Invoice.",
+#                     alert=True
+#                 )
+#                 return
+#
+#             # # Fetch the matching Mode of Payment record
+#             mode_of_payment_data = frappe.get_all(
+#                 "Mode of Payment",
+#                 filters={"branch_link_mode_of_payment_a_001": fetch_detail_branch_link_mode_of_payment_a_002},
+#                 fields=["name", "type", "branch_link_mode_of_payment_a_001"]
+#             )
+#
+#             if mode_of_payment_data:
+#                 mode_of_payment_name = mode_of_payment_data[0].get('name')
+#
+#             # Each row in the child table is accessible as an object with its fields
+#             mode_of_payment_data_b = frappe.get_doc("Mode of Payment", mode_of_payment_name)
+#
+#             # Access the child table 'accounts'
+#             if mode_of_payment_data_b.accounts:
+#                 for account in mode_of_payment_data_b.accounts:
+#                     default_account = account.default_account
+#                     # frappe.msgprint(f"Account: {default_account}")
+#             else:
+#                 frappe.msgprint("No accounts linked to this Mode of Payment.")
+#
+#             # frappe.msgprint(str(fetch_detail_branch_link_mode_of_payment_a_002))
+#             # frappe.msgprint(str(mode_of_payment_data))
+#             # # frappe.msgprint(str(mode_of_payment_data_b))
+#             # frappe.msgprint(str(mode_of_payment_name))
+#
+#
+#
+#
+#             if not sales_invoice.data_check_sales_transactions_a_001:
+#                 pass
+#             else:
+#                 # frappe.msgprint(str(mode_of_payment_name))
+#                 # frappe.msgprint(str(default_account))
+#                 # # frappe.msgprint(str(mode_of_payment_name))
+#                 # # # Create Payment Entry
+#                 payment_entry = frappe.new_doc("Payment Entry")
+#                 payment_entry.payment_type = "Receive"
+#                 payment_entry.party_type = "Customer"
+#                 payment_entry.party = sales_invoice.customer
+#                 payment_entry.posting_date = nowdate()
+#                 payment_entry.company = sales_invoice.company
+#                 # payment_entry.mode_of_payment = sales_invoice.mode_of_payment_a_001
+#                 # Assign mode_of_payment
+#                 if mode_of_payment_name:
+#                     payment_entry.mode_of_payment = str(mode_of_payment_name)
+#                 else:
+#                     frappe.throw("No matching Mode of Payment found. Cannot create Payment Entry.")
+#                 payment_entry.paid_amount = sales_invoice.outstanding_amount
+#                 payment_entry.received_amount = sales_invoice.outstanding_amount
+#                 payment_entry.reference_no = sales_invoice.name
+#                 payment_entry.reference_date = sales_invoice.posting_date
+#
+#                 if sales_invoice.currency != sales_invoice.company_currency:
+#                     exchange_rate = frappe.get_value('Currency Exchange', {
+#                         'from_currency': sales_invoice.currency,
+#                         'to_currency': sales_invoice.company_currency,
+#                         'transaction_date': sales_invoice.posting_date
+#                     }, 'exchange_rate')
+#
+#                     if not exchange_rate:
+#                         frappe.throw(
+#                             f"Exchange rate not found for {sales_invoice.currency} to {sales_invoice.company_currency}.")
+#
+#                     payment_entry.target_exchange_rate = exchange_rate
+#                 else:
+#                     payment_entry.target_exchange_rate = 1
+#
+#                 bank_account = frappe.get_value("Company", doc.company,
+#                                                 "default_receivable_account")
+#
+#                 if not bank_account:
+#                     frappe.throw("Bank Account is not set for the company.")
+#
+#                 payment_entry.paid_to = default_account
+#                 payment_entry.paid_to_account_currency = sales_invoice.company_currency
+#
+#
+#                 # Add the reference to the Sales Invoice
+#                 payment_entry.append("references", {
+#                     "reference_doctype": "Sales Invoice",
+#                     "reference_name": sales_invoice,
+#                     "total_amount": sales_invoice.grand_total,
+#                     "outstanding_amount": sales_invoice.outstanding_amount,
+#                     "allocated_amount": sales_invoice.outstanding_amount
+#                 })
+#
+#                 # Save and Submit the Payment Entry
+#                 payment_entry.insert(ignore_permissions=True)
+#                 payment_entry.submit()
+#
+#                 # Link the Payment Entry
+#                 if "payments" in sales_invoice.meta.get_table_fields():
+#                     sales_invoice.append("payments", {
+#                         "payment_entry": payment_entry.name,
+#                         "amount": sales_invoice.outstanding_amount
+#                     })
+#                     sales_invoice.save()
+#
+#                 frappe.msgprint(
+#                     f"Payment Entry {payment_entry.name} has been created and linked to Sales Invoice {sales_invoice}.",
+#                     alert=True
+#                 )
+#
+#                 return payment_entry.name
+#
+#                 sales_invoice.reload()
+#
+#     except Exception as e:
+#         frappe.log_error(message=frappe.get_traceback(), title="Error in fetch_branch_and_mode_of_payment")
+#         frappe.throw(f"Error creating Payment Entry: {str(e)}")
+#
+#
 
 
 
@@ -2003,6 +2320,63 @@ def select_sales_transactions_account_on_sales_invoice_is_return(doc, method=Non
 # ===============================================================
 
 
+# ==========  START get Select Party Link  -  (Sales Invoice)  ==============
+
+
+
+@frappe.whitelist()
+def get_select_party_link(docname=None, method=None):
+    """
+    Checks if there is a Party Link with secondary_party == invoice.customer.
+    If exists
+    return {'party_link_exists': True}.
+    """
+    try:
+        if not docname:
+            return {"party_link_exists": False}
+
+        if isinstance(docname, str):
+            if frappe.db.exists("Sales Invoice", docname):
+                doc = frappe.get_doc("Sales Invoice", docname)
+            else:
+                return {"party_link_exists": False}
+        else:
+            doc = docname
+
+        customer = getattr(doc, "customer", None)
+        if not customer:
+            return {"party_link_exists": False}
+
+        exists = frappe.db.exists("Party Link", {"secondary_party": customer})
+        if exists:
+            frappe.msgprint(_("Customer {0} is registered in Party Link. Ignoring sales transaction update.").format(customer), alert=True)
+
+            # frappe.db.set_value("Sales Invoice", doc.name, "ignore_fetch_sales_transaction", 1)
+            return {"party_link_exists": True}
+
+        return {"party_link_exists": False}
+
+    except Exception as e:
+        frappe.log_error(frappe.get_traceback(), "get_select_party_link error")
+        return {"party_link_exists": False}
+
+
+
+
+
+
+
+# ==========  END get Select Party Link  -  (Sales Invoice)  ==============
+
+
+# ===============================================================
+# ===============================================================
+
+
+
+
+# ===============================================================
+# ===============================================================
 
 
 
