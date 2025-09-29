@@ -616,10 +616,11 @@ def create_payment_entry_from_sales_invoice_duplicate_3_cash_only(doc, method=No
         # --- 1) Check Party Link: if exists,
         customer = getattr(sales_invoice, "customer", None)
         if customer and frappe.db.exists("Party Link", {"secondary_party": customer}):
-            frappe.msgprint(
-                f"Customer {customer} is registered in Party Link. Ignoring sales transaction update.",
-                alert=True
-            )
+            # frappe.msgprint(
+            #     f"Customer {customer} is registered in Party Link. Ignoring sales transaction update.",
+            #     alert=True
+            # )
+
             try:
                 frappe.db.set_value("Sales Invoice", sales_invoice.name, "ignore_fetch_sales_transaction", 1)
             except Exception:
@@ -1470,10 +1471,11 @@ def get_select_child_table_values_sales_transactions(doc, method=None):
 
         # If customer exists in Party Link
         if frappe.db.exists("Party Link", {"secondary_party": doc.customer}):
-            frappe.msgprint(
-                f"Customer {doc.customer} is registered in Party Link. Ignoring sales transaction update.",
-                alert=True
-            )
+            # frappe.msgprint(
+            #     f"Customer {doc.customer} is registered in Party Link. Ignoring sales transaction update.",
+            #     alert=True
+            # )
+
             frappe.db.set_value("Sales Invoice", doc.name, "ignore_fetch_sales_transaction", 1)
             return
 
@@ -1579,7 +1581,8 @@ def get_year_format(is_activated):
     """
     Return year format based on activation status.
     """
-    return ".YYYY.-" if is_activated else "YYYY-"
+    # return ".YYYY.-" if is_activated else "YYYY-"
+    return ".MM.-.YYYY.-" if is_activated else "YYYY-"
 
 
 

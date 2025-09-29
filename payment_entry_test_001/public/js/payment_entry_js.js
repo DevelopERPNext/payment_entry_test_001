@@ -1032,38 +1032,38 @@ frappe.ui.form.on('Sales Invoice', {
 
 //  Comment to get_select_child_table_values_sales_transactions from python
 
-//frappe.ui.form.on('Sales Invoice', {
-//    refresh: function (frm) {
-//        if (
-//            frm.doc.docstatus === 0 &&
-//            frm.doc.data_check_sales_transactions_a_001_aa_method_1 === 0 &&
-//            !frm.doc.ignore_fetch_sales_transaction
-//            && !frm.doc.is_return
-//        ) {
-//            fetchAndSetValues(frm);
-//        }
-//    },
-//    onload: function (frm) {
-//        if (
-//            frm.doc.docstatus === 0 &&
-//            frm.doc.data_check_sales_transactions_a_001_aa_method_1 === 0 &&
-//            !frm.doc.ignore_fetch_sales_transaction
-//            && !frm.doc.is_return
-//        ) {
-//            fetchAndSetValues(frm);
-//        }
-//    },
-//    validate: function (frm) {
-//        if (
-//            frm.doc.docstatus === 0 &&
-//            frm.doc.data_check_sales_transactions_a_001_aa_method_1 === 0 &&
-//            !frm.doc.ignore_fetch_sales_transaction
-//            && !frm.doc.is_return
-//        ) {
-//            fetchAndSetValues(frm);
-//        }
-//    },
-//});
+frappe.ui.form.on('Sales Invoice', {
+    refresh: function (frm) {
+        if (
+            frm.doc.docstatus === 0 &&
+            frm.doc.data_check_sales_transactions_a_001_aa_method_1 === 0 &&
+            !frm.doc.ignore_fetch_sales_transaction
+            && !frm.doc.is_return
+        ) {
+            fetchAndSetValues(frm);
+        }
+    },
+    onload: function (frm) {
+        if (
+            frm.doc.docstatus === 0 &&
+            frm.doc.data_check_sales_transactions_a_001_aa_method_1 === 0 &&
+            !frm.doc.ignore_fetch_sales_transaction
+            && !frm.doc.is_return
+        ) {
+            fetchAndSetValues(frm);
+        }
+    },
+    validate: function (frm) {
+        if (
+            frm.doc.docstatus === 0 &&
+            frm.doc.data_check_sales_transactions_a_001_aa_method_1 === 0 &&
+            !frm.doc.ignore_fetch_sales_transaction
+            && !frm.doc.is_return
+        ) {
+            fetchAndSetValues(frm);
+        }
+    },
+});
 
 function fetchAndSetValues(frm) {
     if (frm.doc.data_check_sales_transactions_a_001) {
