@@ -1581,8 +1581,9 @@ def get_year_format(is_activated):
     """
     Return year format based on activation status.
     """
-    # return ".YYYY.-" if is_activated else "YYYY-"
-    return ".MM.-.YYYY.-" if is_activated else "YYYY-"
+    # # return ".YYYY.-" if is_activated else "YYYY-"
+    # return ".MM.-.YYYY.-" if is_activated else "YYYY-"
+    return ".MM.-.YY.-" if is_activated else "YYYY-"
 
 
 
