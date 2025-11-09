@@ -2278,27 +2278,66 @@ def compute_expected_naming_series(doc, is_activated=None):
 # -------- START V_1 [Is Return (Credit Note)] Fetch the selectable options based on the value of "" [Branch مصنع 1] ---------
 
 
+
+
+
 @frappe.whitelist()
 def select_sales_transactions_account_on_sales_invoice_is_return(doc, method=None):
-    if doc.is_return and doc.branch_link_mode_of_payment_a_002 == "مصنع 1":
-        if doc.select_sales_transactions_a_001 == "مبيعات نقدية":
-            for item in doc.items:
-                item.income_account = frappe.db.get_single_value(
-                    "payment_entry_test_0002", "return_cash_sales_a_001"
-                )
-            frappe.msgprint("مرتجعات مبيعات نقدية", alert=True)
-        elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
-            for item in doc.items:
-                item.income_account = frappe.db.get_single_value(
-                    "payment_entry_test_0002", "return_credit_sales_a_001"
-                )
-            frappe.msgprint("مرتجعات مبيعات - آجل", alert=True)
-        elif doc.select_sales_transactions_a_001 == "مبيعات التصدير":
-            for item in doc.items:
-                item.income_account = frappe.db.get_single_value(
-                    "payment_entry_test_0002", "return_export_sales_a_001"
-                )
-            frappe.msgprint("مرتجعات مبيعات التصدير", alert=True)
+    if doc.is_return:
+        # ======================= مصنع 1 =======================
+        if doc.branch_link_mode_of_payment_a_002 == "مصنع 1":
+            if doc.select_sales_transactions_a_001 == "مبيعات نقدية":
+                for item in doc.items:
+                    item.income_account = frappe.db.get_single_value(
+                        "payment_entry_test_0002", "return_cash_sales_a_001"
+                    )
+                frappe.msgprint("مرتجعات مبيعات نقدية", alert=True)
+
+            elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+                for item in doc.items:
+                    item.income_account = frappe.db.get_single_value(
+                        "payment_entry_test_0002", "return_credit_sales_a_001"
+                    )
+                frappe.msgprint("مرتجعات مبيعات - آجل (مصنع 1)", alert=True)
+
+            elif doc.select_sales_transactions_a_001 == "مبيعات التصدير":
+                for item in doc.items:
+                    item.income_account = frappe.db.get_single_value(
+                        "payment_entry_test_0002", "return_export_sales_a_001"
+                    )
+                frappe.msgprint("مرتجعات مبيعات التصدير", alert=True)
+
+            else:
+                for item in doc.items:
+                    item.income_account = frappe.db.get_single_value(
+                        "payment_entry_test_0002", "income_account_on_return_sales_a_001"
+                    )
+                frappe.msgprint("مرتجعات مبيعات (مصنع 1)", alert=True)
+
+        # ======================= المدينة المنورة أو مكة =======================
+        elif doc.branch_link_mode_of_payment_a_002 in ["المدينة المنورة", "مكه"]:
+            if doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+                for item in doc.items:
+                    item.income_account = frappe.db.get_single_value(
+                        "payment_entry_test_0002", "return_credit_sales_a_001"
+                    )
+                frappe.msgprint("مرتجعات مبيعات - آجل (المدينة أو مكة)", alert=True)
+
+            elif doc.select_sales_transactions_a_001 == "مبيعات نقدية":
+                for item in doc.items:
+                    item.income_account = frappe.db.get_single_value(
+                        "payment_entry_test_0002", "income_account_on_return_sales_a_001"
+                    )
+                frappe.msgprint("مرتجعات مبيعات نقدية (المدينة أو مكة)", alert=True)
+
+            else:
+                for item in doc.items:
+                    item.income_account = frappe.db.get_single_value(
+                        "payment_entry_test_0002", "income_account_on_return_sales_a_001"
+                    )
+                frappe.msgprint("مرتجعات مبيعات (المدينة أو مكة)", alert=True)
+
+        # ======================= Other branch =======================
         else:
             for item in doc.items:
                 item.income_account = frappe.db.get_single_value(
@@ -2307,6 +2346,47 @@ def select_sales_transactions_account_on_sales_invoice_is_return(doc, method=Non
             frappe.msgprint("مرتجعات مبيعات", alert=True)
     else:
         frappe.msgprint(f"No Return Sales Invoice found with name {doc.name}.", alert=True)
+
+
+
+
+
+
+
+# # ======= OLD_A_001 ============
+#
+#
+# @frappe.whitelist()
+# def select_sales_transactions_account_on_sales_invoice_is_return(doc, method=None):
+#     if doc.is_return and doc.branch_link_mode_of_payment_a_002 == "مصنع 1":
+#         if doc.select_sales_transactions_a_001 == "مبيعات نقدية":
+#             for item in doc.items:
+#                 item.income_account = frappe.db.get_single_value(
+#                     "payment_entry_test_0002", "return_cash_sales_a_001"
+#                 )
+#             frappe.msgprint("مرتجعات مبيعات نقدية", alert=True)
+#         elif doc.select_sales_transactions_a_001 == "مبيعات - آجل":
+#             for item in doc.items:
+#                 item.income_account = frappe.db.get_single_value(
+#                     "payment_entry_test_0002", "return_credit_sales_a_001"
+#                 )
+#             frappe.msgprint("مرتجعات مبيعات - آجل", alert=True)
+#         elif doc.select_sales_transactions_a_001 == "مبيعات التصدير":
+#             for item in doc.items:
+#                 item.income_account = frappe.db.get_single_value(
+#                     "payment_entry_test_0002", "return_export_sales_a_001"
+#                 )
+#             frappe.msgprint("مرتجعات مبيعات التصدير", alert=True)
+#         else:
+#             for item in doc.items:
+#                 item.income_account = frappe.db.get_single_value(
+#                     "payment_entry_test_0002", "income_account_on_return_sales_a_001"
+#                 )
+#             frappe.msgprint("مرتجعات مبيعات", alert=True)
+#     else:
+#         frappe.msgprint(f"No Return Sales Invoice found with name {doc.name}.", alert=True)
+#
+# # =============================================
 
 
 
