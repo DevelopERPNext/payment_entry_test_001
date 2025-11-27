@@ -290,6 +290,7 @@ doctype_js = {
     "Mode of Payment": "public/js/payment_entry_js.js",
     "Purchase Invoice": "public/js/payment_entry_js.js",
     "Material Request": "public/js/payment_entry_js.js",
+    "Quotation": "public/js/payment_entry_js.js",
 }
 
 
