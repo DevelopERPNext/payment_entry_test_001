@@ -1701,13 +1701,12 @@ frappe.ui.form.on('Sales Invoice', {
 });
 
 function set_conditions(frm) {
-
   if (!frm.fields_dict) return;
 
   const branch = (frm.doc.branch_link_mode_of_payment_a_002 || '').toString();
+  const factories = ['مصنع 1', 'مصنع 2', 'مصنع 3'];
 
-  if (branch.indexOf('مصنع 1') !== -1) {
-
+  if (factories.some(f => branch.indexOf(f) !== -1)) {
     if (frm.doc.data_check_sales_transactions_a_001 != 1) {
       frm.set_value('data_check_sales_transactions_a_001', 1);
     }
@@ -1715,9 +1714,47 @@ function set_conditions(frm) {
     if (!frm.doc.select_sales_transactions_a_001) {
       frm.set_value('select_sales_transactions_a_001', 'مبيعات - آجل');
     }
-
   }
 }
+
+
+
+
+//  =========== V_01 OLD ==================
+
+//frappe.ui.form.on('Sales Invoice', {
+//  onload: function(frm) {
+//    set_conditions(frm);
+//  },
+//  refresh: function(frm) {
+//    set_conditions(frm);
+//  },
+//  validate: function(frm) {
+//    set_conditions(frm);
+//  },
+//  branch_link_mode_of_payment_a_002: function(frm) {
+//    set_conditions(frm);
+//  }
+//});
+//
+//function set_conditions(frm) {
+//
+//  if (!frm.fields_dict) return;
+//
+//  const branch = (frm.doc.branch_link_mode_of_payment_a_002 || '').toString();
+//
+//  if (branch.indexOf('مصنع 1') !== -1) {
+//
+//    if (frm.doc.data_check_sales_transactions_a_001 != 1) {
+//      frm.set_value('data_check_sales_transactions_a_001', 1);
+//    }
+//
+//    if (!frm.doc.select_sales_transactions_a_001) {
+//      frm.set_value('select_sales_transactions_a_001', 'مبيعات - آجل');
+//    }
+//
+//  }
+//}
 
 
 
