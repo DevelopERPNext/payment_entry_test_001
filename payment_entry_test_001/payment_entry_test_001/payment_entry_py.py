@@ -513,6 +513,9 @@ def create_payment_entry_from_sales_invoice_duplicate_3_cash_only(doc, method=No
 
         # frappe.msgprint(str(sales_invoice))
 
+        if sales_invoice.is_return:
+            return
+
         # # ========================
         # if isinstance(doc, str):
         #     sales_invoice = frappe.get_doc("Sales Invoice", doc)

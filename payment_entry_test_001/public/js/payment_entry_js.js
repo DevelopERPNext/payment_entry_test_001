@@ -1703,6 +1703,9 @@ frappe.ui.form.on('Sales Invoice', {
 function set_conditions(frm) {
   if (!frm.fields_dict) return;
 
+
+  if (frm.doc.is_return) return;
+
   const branch = (frm.doc.branch_link_mode_of_payment_a_002 || '').toString();
   const factories = ['مصنع 1', 'مصنع 2', 'مصنع 3'];
 
