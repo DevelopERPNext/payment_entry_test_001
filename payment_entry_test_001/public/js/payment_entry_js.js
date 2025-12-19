@@ -1772,6 +1772,443 @@ function set_conditions(frm) {
 
 // ==============================================
 // ==============================================
+// ==========  START Description: Batch Processing Branch Validation on Delivery Note Creation  ============
+
+
+
+
+frappe.ui.form.on("Delivery Note", {
+    refresh(frm) {
+        check_batch_processing_on_load(frm);
+    },
+
+    onload(frm) {
+        check_batch_processing_on_load(frm);
+    },
+
+    branch_link_mode_of_payment_dn_a_001(frm) {
+        validate_and_update_checkbox(frm);
+    },
+
+    before_save(frm) {
+        return check_config_and_branch_before_save(frm);
+    }
+});
+
+function check_batch_processing_on_load(frm) {
+    frappe.call({
+        method: "frappe.client.get_single_value",
+        args: {
+            doctype: "configuration_for_payment_entry",
+            field: "configuration_to_enable_batch_processing"
+        },
+        callback: function (r) {
+            let enabled = r.message;
+
+            if (!enabled) {
+                console.log("⚠️ Batch Processing is disabled");
+                if (frm.doc.update_delivery_note_type_to_delivery_a_001 === 1) {
+                    frm.set_value('update_delivery_note_type_to_delivery_a_001', 0);
+                }
+                return;
+            }
+
+            let branch = frm.doc.branch_link_mode_of_payment_dn_a_001;
+
+            if (!branch && frm.doc.__islocal) {
+                frappe.show_alert({
+                    message: __("⚠️ Batch Processing is enabled. Please select a Branch."),
+                    indicator: "orange"
+                }, 7);
+
+                frm.set_df_property('branch_link_mode_of_payment_dn_a_001', 'reqd', 1);
+                if (frm.doc.update_delivery_note_type_to_delivery_a_001 === 1) {
+                    frm.set_value('update_delivery_note_type_to_delivery_a_001', 0);
+                }
+            } else if (branch) {
+                validate_and_update_checkbox(frm, true);
+            }
+        }
+    });
+}
+
+function validate_and_update_checkbox(frm, silent = false) {
+    let branch = frm.doc.branch_link_mode_of_payment_dn_a_001;
+
+    if (!branch) {
+        if (frm.doc.update_delivery_note_type_to_delivery_a_001 === 1) {
+            frm.set_value('update_delivery_note_type_to_delivery_a_001', 0);
+        }
+        return;
+    }
+
+    frappe.call({
+        method: "frappe.client.get_single_value",
+        args: {
+            doctype: "configuration_for_payment_entry",
+            field: "configuration_to_enable_batch_processing"
+        },
+        callback: function (r) {
+            let enabled = r.message;
+
+            if (!enabled) {
+                if (frm.doc.update_delivery_note_type_to_delivery_a_001 === 1) {
+                    frm.set_value('update_delivery_note_type_to_delivery_a_001', 0);
+                }
+                return;
+            }
+
+            frappe.call({
+                method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.validate_branch_in_batch_config",
+                args: { branch: branch },
+                callback: function (res) {
+                    if (!res.message) {
+                        if (!silent) {
+                            frappe.show_alert({
+                                message: __("❌ Branch <b>{0}</b> is not configured in Batch Processing settings.", [branch]),
+                                indicator: "red"
+                            }, 10);
+                        }
+
+                        if (frm.doc.update_delivery_note_type_to_delivery_a_001 === 1) {
+                            frm.set_value('update_delivery_note_type_to_delivery_a_001', 0);
+                        }
+                    } else {
+                        if (!silent) {
+                            frappe.show_alert({
+                                message: __("✅ Branch <b>{0}</b> is valid. Checkbox activated!", [branch]),
+                                indicator: "green"
+                            }, 3);
+                        }
+
+                        if (frm.doc.update_delivery_note_type_to_delivery_a_001 !== 1) {
+                            frm.set_value('update_delivery_note_type_to_delivery_a_001', 1);
+                        }
+                    }
+                }
+            });
+        }
+    });
+}
+
+function check_config_and_branch_before_save(frm) {
+    return new Promise((resolve, reject) => {
+        frappe.call({
+            method: "frappe.client.get_single_value",
+            args: {
+                doctype: "configuration_for_payment_entry",
+                field: "configuration_to_enable_batch_processing"
+            },
+            callback: function (r) {
+                let enabled = r.message;
+
+                if (!enabled) {
+                    console.log("⚠️ Batch Processing disabled - skipping validation");
+                    resolve();
+                    return;
+                }
+
+                let branch = frm.doc.branch_link_mode_of_payment_dn_a_001;
+
+                if (!branch) {
+                    frappe.msgprint({
+                        title: __("Branch Required"),
+                        indicator: "red",
+                        message: __("Please select a Branch. Batch Processing is enabled and requires a valid branch.")
+                    });
+                    frappe.validated = false;
+                    reject();
+                    return;
+                }
+
+                frappe.call({
+                    method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.validate_branch_in_batch_config",
+                    args: { branch: branch },
+                    async: false,
+                    callback: function (res) {
+                        if (!res.message) {
+                            frappe.msgprint({
+                                title: __("Invalid Branch"),
+                                indicator: "red",
+                                message: __("Branch <b>{0}</b> is not configured in Batch Processing settings. Please select a valid branch.", [branch])
+                            });
+                            frappe.validated = false;
+                            reject();
+                        } else {
+                            if (frm.doc.update_delivery_note_type_to_delivery_a_001 !== 1) {
+                                frm.set_value('update_delivery_note_type_to_delivery_a_001', 1);
+                            }
+                            resolve();
+                        }
+                    },
+                    error: function() {
+                        frappe.validated = false;
+                        reject();
+                    }
+                });
+            },
+            error: function() {
+                frappe.validated = false;
+                reject();
+            }
+        });
+    });
+}
+
+
+
+
+
+// ==========  END Description:  Batch Processing Branch Validation on Delivery Note Creation ============
+// ==============================================
+// ==============================================
+
+
+
+
+// ==============================================
+// ==============================================
+
+
+// ==============================================
+// ==============================================
+
+
+
+// ==============================================
+// ==============================================
+// ==========  START Description: Sales Invoice Creation Restriction: Delivery Note Required  ============
+
+
+
+
+
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        check_sales_invoice_config_on_load(frm);
+    },
+
+    onload(frm) {
+        check_sales_invoice_config_on_load(frm);
+    },
+
+    before_save(frm) {
+        return validate_delivery_note_requirement(frm);
+    },
+
+//    before_submit(frm) {
+//        return validate_delivery_note_before_submit(frm);
+//    }
+
+});
+
+
+
+
+function check_sales_invoice_config_on_load(frm) {
+    if (!frm.doc.__islocal) {
+        return;
+    }
+
+    frappe.call({
+        method: "frappe.client.get_single_value",
+        args: {
+            doctype: "configuration_for_payment_entry",
+            field: "generate_sales_invoice_only_from_delivery_note"
+        },
+        callback: function (r) {
+            let is_enabled = r.message;
+
+            if (is_enabled) {
+                let has_delivery_note = check_if_from_delivery_note(frm);
+
+                if (!has_delivery_note) {
+                    frappe.show_alert({
+                        message: __("⚠️ Warning: Sales Invoice can only be created from Delivery Note. Please create from Delivery Note or this will be blocked on save."),
+                        indicator: "red"
+                    }, 10);
+
+//                    frappe.msgprint({
+//                        title: __("Sales Invoice Creation Restricted"),
+//                        indicator: "red",
+//                        message: __(
+//                            "<b>Important:</b> Direct Sales Invoice creation is not allowed.<br><br>" +
+//                            "Please follow these steps:<br>" +
+//                            "1. Create a Delivery Note first<br>" +
+//                            "2. Submit the Delivery Note<br>" +
+//                            "3. Use 'Create > Sales Invoice' from the Delivery Note"
+//                        )
+//                    });
+
+                }
+            }
+        }
+    });
+}
+
+
+
+function check_if_from_delivery_note(frm) {
+    if (!frm.doc.items || frm.doc.items.length === 0) {
+        return false;
+    }
+
+    for (let item of frm.doc.items) {
+        if (item.delivery_note) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+
+function validate_delivery_note_requirement(frm) {
+    return new Promise((resolve, reject) => {
+        if (!frm.doc.__islocal) {
+            resolve();
+            return;
+        }
+
+        frappe.call({
+            method: "frappe.client.get_single_value",
+            args: {
+                doctype: "configuration_for_payment_entry",
+                field: "generate_sales_invoice_only_from_delivery_note"
+            },
+            callback: function (r) {
+                let is_enabled = r.message;
+
+                if (!is_enabled) {
+                    console.log("✅ Sales Invoice validation disabled - allowing save");
+                    resolve();
+                    return;
+                }
+
+
+                let has_delivery_note = check_if_from_delivery_note(frm);
+
+                if (!has_delivery_note) {
+//                    frappe.msgprint({
+//                        title: __("Cannot Save Sales Invoice"),
+//                        indicator: "red",
+//                        message: __(
+//                            "Sales Invoice can only be created from Delivery Note.<br><br>" +
+//                            "<b>Required Steps:</b><br>" +
+//                            "1. Create and submit a Delivery Note<br>" +
+//                            "2. Open the Delivery Note<br>" +
+//                            "3. Click 'Create' button and select 'Sales Invoice'<br><br>" +
+//                            "This restriction is configured in 'Configuration for Payment Entry'."
+//                        )
+//                    });
+                    frappe.validated = false;
+                    reject();
+                } else {
+                    console.log("✅ Sales Invoice created from Delivery Note - allowing save");
+                    resolve();
+                }
+            },
+            error: function() {
+                frappe.validated = false;
+                reject();
+            }
+        });
+    });
+}
+
+
+function validate_delivery_note_before_submit(frm) {
+    return new Promise((resolve, reject) => {
+        frappe.call({
+            method: "frappe.client.get_single_value",
+            args: {
+                doctype: "configuration_for_payment_entry",
+                field: "generate_sales_invoice_only_from_delivery_note"
+            },
+            callback: function (r) {
+                let is_enabled = r.message;
+
+                if (!is_enabled) {
+                    resolve();
+                    return;
+                }
+
+                let has_delivery_note = check_if_from_delivery_note(frm);
+
+                if (!has_delivery_note) {
+                    frappe.msgprint({
+                        title: __("Cannot Submit Sales Invoice"),
+                        indicator: "red",
+                        message: __("This Sales Invoice was not created from a Delivery Note and cannot be submitted.")
+                    });
+                    frappe.validated = false;
+                    reject();
+                } else {
+                    let delivery_notes = [];
+                    frm.doc.items.forEach(item => {
+                        if (item.delivery_note && !delivery_notes.includes(item.delivery_note)) {
+                            delivery_notes.push(item.delivery_note);
+                        }
+                    });
+
+                    frappe.show_alert({
+                        message: __("✅ Sales Invoice validated - Created from Delivery Note: {0}", [delivery_notes.join(", ")]),
+                        indicator: "green"
+                    }, 3);
+
+                    resolve();
+                }
+            },
+            error: function() {
+                frappe.validated = false;
+                reject();
+            }
+        });
+    });
+}
+
+
+
+
+
+
+// ==========  END Description: Sales Invoice Creation Restriction: Delivery Note Required  ============
+// ==============================================
+// ==============================================
+
+
+
+
+// ==============================================
+// ==============================================
+
+
+
+
+
+
+
+// ==============================================
+// ==============================================
+
+
+
+
+
+// ==============================================
+// ==============================================
+
+
+
+
+
+
+// ==============================================
+// ==============================================
+
+
+
 
 
 

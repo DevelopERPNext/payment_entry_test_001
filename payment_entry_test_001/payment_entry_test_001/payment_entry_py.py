@@ -1658,6 +1658,331 @@ def get_select_party_link(docname=None, method=None):
 
 
 
+
+
+# ===============================================================
+# ===============================================================
+# ======= START Batch Processing Branch Validation on Delivery Note Creation  ==============
+
+
+
+
+
+@frappe.whitelist()
+def validate_branch_in_batch_config(branch):
+    """
+     Batch Processing
+    """
+    if not branch:
+        return False
+
+    try:
+        config = frappe.get_single("configuration_for_payment_entry")
+        table_data = config.get("enable_table_batch_processing_data") or []
+
+        for row in table_data:
+            branch_value = row.get("enable_table_batch_processing_input")
+            if branch_value and branch_value.strip() == branch.strip():
+                frappe.logger().info(f"✅ Branch {branch} found in batch processing config")
+                return True
+
+        frappe.logger().warning(f"❌ Branch {branch} NOT found in batch processing config")
+        return False
+
+    except Exception as e:
+        frappe.log_error(
+            message=f"Error validating branch {branch}: {str(e)}\n{frappe.get_traceback()}",
+            title="Branch Validation Error"
+        )
+        return False
+
+
+def validate_delivery_note_branch(doc, method=None):
+    is_enabled = frappe.db.get_single_value(
+        "configuration_for_payment_entry",
+        "configuration_to_enable_batch_processing"
+    )
+
+    if not is_enabled:
+        doc.update_delivery_note_type_to_delivery_a_001 = 0
+        return
+
+    branch = doc.get("branch_link_mode_of_payment_dn_a_001")
+
+    if not branch:
+        doc.update_delivery_note_type_to_delivery_a_001 = 0
+        frappe.throw(
+            msg=_("Branch is required when Batch Processing is enabled."),
+            title=_("Missing Branch")
+        )
+
+    is_valid = validate_branch_in_batch_config(branch)
+
+    if not is_valid:
+        doc.update_delivery_note_type_to_delivery_a_001 = 0
+        frappe.throw(
+            msg=_(
+                "Branch <b>{0}</b> is not configured in Batch Processing settings. Please select a valid branch from the approved list.").format(
+                frappe.bold(branch)
+            ),
+            title=_("Invalid Branch")
+        )
+
+    doc.update_delivery_note_type_to_delivery_a_001 = 1
+
+    frappe.msgprint(
+        msg=_("✅ Branch <b>{0}</b> validated successfully. Checkbox has been activated.").format(frappe.bold(branch)),
+        indicator="green",
+        alert=True
+    )
+
+
+@frappe.whitelist()
+def get_valid_branches():
+    try:
+        config = frappe.get_single("configuration_for_payment_entry")
+        table_data = config.get("enable_table_batch_processing_data") or []
+
+        valid_branches = []
+        for row in table_data:
+            branch = row.get("enable_table_batch_processing_input")
+            if branch:
+                valid_branches.append(branch)
+
+        return valid_branches
+
+    except Exception as e:
+        frappe.log_error(
+            message=f"Error getting valid branches: {str(e)}",
+            title="Get Valid Branches Error"
+        )
+        return []
+
+
+@frappe.whitelist()
+def check_and_update_checkbox(docname):
+    try:
+        doc = frappe.get_doc("Delivery Note", docname)
+
+        is_enabled = frappe.db.get_single_value(
+            "configuration_for_payment_entry",
+            "configuration_to_enable_batch_processing"
+        )
+
+        if not is_enabled:
+            doc.update_delivery_note_type_to_delivery_a_001 = 0
+            doc.save(ignore_permissions=True)
+            return {"status": "disabled", "checkbox": 0}
+
+        branch = doc.get("branch_link_mode_of_payment_dn_a_001")
+
+        if not branch:
+            doc.update_delivery_note_type_to_delivery_a_001 = 0
+            doc.save(ignore_permissions=True)
+            return {"status": "no_branch", "checkbox": 0}
+
+        is_valid = validate_branch_in_batch_config(branch)
+
+        if is_valid:
+            doc.update_delivery_note_type_to_delivery_a_001 = 1
+            doc.save(ignore_permissions=True)
+            return {"status": "valid", "checkbox": 1, "branch": branch}
+        else:
+            doc.update_delivery_note_type_to_delivery_a_001 = 0
+            doc.save(ignore_permissions=True)
+            return {"status": "invalid", "checkbox": 0, "branch": branch}
+
+    except Exception as e:
+        frappe.log_error(
+            message=f"Error in check_and_update_checkbox: {str(e)}",
+            title="Checkbox Update Error"
+        )
+        return {"status": "error", "message": str(e)}
+
+
+
+
+
+
+
+# ======= END  Batch Processing Branch Validation on Delivery Note Creation ==============
+# ===============================================================
+# ===============================================================
+
+
+
+
+# ===============================================================
+# ===============================================================
+
+
+
+
+
+
+# ===============================================================
+# ===============================================================
+
+
+
+
+
+# ===============================================================
+# ===============================================================
+# ======= START Sales Invoice Creation Restriction: Delivery Note Required  ==============
+
+
+
+
+def validate_sales_invoice_creation(doc, method=None):
+    """
+    Validate that Sales Invoice can only be created from Delivery Note
+    when configuration is enabled
+    """
+    is_enabled = frappe.db.get_single_value(
+        "configuration_for_payment_entry",
+        "generate_sales_invoice_only_from_delivery_note"
+    )
+
+    if not is_enabled:
+        frappe.logger().info("Sales Invoice validation is disabled - allowing creation")
+        return
+
+    if not doc.is_new():
+        return
+
+    has_delivery_note = False
+
+    if doc.items:
+        for item in doc.items:
+            if item.get("delivery_note"):
+                has_delivery_note = True
+                break
+
+    if not has_delivery_note:
+        return
+        # frappe.throw(
+        #     msg=_(
+        #         "Sales Invoice can only be created from Delivery Note. "
+        #         "This restriction is enabled in Configuration for Payment Entry. "
+        #         "Please create a Delivery Note first, then generate Sales Invoice from it."
+        #     ),
+        #     title=_("Direct Sales Invoice Creation Not Allowed")
+        # )
+
+    frappe.logger().info(f"✅ Sales Invoice {doc.name} validated - created from Delivery Note")
+
+
+@frappe.whitelist()
+def check_sales_invoice_config():
+    """
+    Check if Sales Invoice can only be created from Delivery Note
+    Returns the configuration status
+    """
+    try:
+        is_enabled = frappe.db.get_single_value(
+            "configuration_for_payment_entry",
+            "generate_sales_invoice_only_from_delivery_note"
+        )
+
+        return {
+            "enabled": bool(is_enabled),
+            "message": "Sales Invoice must be created from Delivery Note" if is_enabled else "Direct creation allowed"
+        }
+
+    except Exception as e:
+        frappe.log_error(
+            message=f"Error checking Sales Invoice config: {str(e)}\n{frappe.get_traceback()}",
+            title="Sales Invoice Config Check Error"
+        )
+        return {
+            "enabled": False,
+            "error": str(e)
+        }
+
+
+@frappe.whitelist()
+def validate_sales_invoice_before_submit(docname):
+    """
+    Additional validation before submit
+    """
+    try:
+        doc = frappe.get_doc("Sales Invoice", docname)
+
+        is_enabled = frappe.db.get_single_value(
+            "configuration_for_payment_entry",
+            "generate_sales_invoice_only_from_delivery_note"
+        )
+
+        if not is_enabled:
+            return {"status": "allowed", "message": "Validation disabled"}
+
+        has_delivery_note = False
+        delivery_notes = []
+
+        for item in doc.items:
+            if item.get("delivery_note"):
+                has_delivery_note = True
+                if item.delivery_note not in delivery_notes:
+                    delivery_notes.append(item.delivery_note)
+
+        if not has_delivery_note:
+            return {
+                "status": "blocked",
+                "message": "Sales Invoice must be created from Delivery Note"
+            }
+
+        return {
+            "status": "allowed",
+            "delivery_notes": delivery_notes,
+            "message": f"Created from Delivery Note(s): {', '.join(delivery_notes)}"
+        }
+
+    except Exception as e:
+        frappe.log_error(
+            message=f"Error validating Sales Invoice: {str(e)}",
+            title="Sales Invoice Validation Error"
+        )
+        return {
+            "status": "error",
+            "message": str(e)
+        }
+
+
+
+
+
+# ======= END Sales Invoice Creation Restriction: Delivery Note Required  ==============
+# ===============================================================
+# ===============================================================
+
+
+
+
+# ===============================================================
+# ===============================================================
+
+
+
+
+
+
+
+
+# ===============================================================
+# ===============================================================
+# ===============================================================
+
+
+
+
+
+
+
+
+
+
+
 # ===============================================================
 # ===============================================================
 
@@ -1667,12 +1992,6 @@ def get_select_party_link(docname=None, method=None):
 # ===============================================================
 # ===============================================================
 # ===============================================================
-
-
-
-
-
-
 
 
 

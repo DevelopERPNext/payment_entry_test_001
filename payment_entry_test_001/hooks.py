@@ -291,6 +291,7 @@ doctype_js = {
     "Purchase Invoice": "public/js/payment_entry_js.js",
     "Material Request": "public/js/payment_entry_js.js",
     "Quotation": "public/js/payment_entry_js.js",
+    "Delivery Note": "public/js/payment_entry_js.js",
 }
 
 

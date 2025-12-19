@@ -423,5 +423,20 @@
    "options": "item_last_invoices_test_0005",
    "insert_after": "column_break_1_aa_quotation",
    "sync_on_migrate": 1
+  },
+  {
+  "doctype": "Custom Field",
+  "dt": "Delivery Note",
+  "module": "Payment Entry Test 001",
+  "name": "branch_link_mode_of_payment_dn_a_001",
+  "fieldname": "branch_link_mode_of_payment_dn_a_001",
+  "fieldtype": "Link",
+  "label": "Branch",
+  "options": "Branch",
+  "insert_after": "return_against",
+  "allow_on_submit": 0,
+  "read_only": 0,
+  "mandatory": 0,
+  "sync_on_migrate": 1
   }
 ]
