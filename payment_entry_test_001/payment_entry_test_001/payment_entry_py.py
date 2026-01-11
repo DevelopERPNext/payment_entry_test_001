@@ -14,6 +14,14 @@ from frappe.utils import flt
 from frappe.exceptions import ValidationError
 
 
+from erpnext.accounts.party import get_party_account
+from erpnext.accounts.utils import get_account_currency
+
+
+
+
+
+
 @frappe.whitelist()
 def create_print_msg(doc, method=None):
     frappe.msgprint(str("Payment Entry Test 001 has been created."), alert=True)
@@ -2111,6 +2119,147 @@ def validate_sales_invoice_before_submit(docname):
 # ======= END Sales Invoice Creation Restriction: Delivery Note Required  ==============
 # ===============================================================
 # ===============================================================
+
+
+
+
+# ===============================================================
+# ===============================================================
+
+
+
+# ===============================================================
+# ===============================================================
+
+
+
+
+
+
+
+# ===============================================================
+# ===============================================================
+
+
+
+
+
+# ===============================================================
+# ===============================================================
+# ======= START Status (is_return): Create a payment entry from Sales Invoice 'Duplicate_4' – Cash Only ==============
+
+
+
+
+
+
+@frappe.whitelist()
+def create_payment_entry_from_sales_invoice_cash_is_return_duplicate_4_cash_only(doc, method=None):
+    try:
+        si = doc if not isinstance(doc, str) else frappe.get_doc("Sales Invoice", doc)
+
+        if not si.is_return:
+            return
+
+        if si.select_sales_transactions_a_001 != "مبيعات نقدية":
+            return
+
+        if not si.outstanding_amount:
+            return
+
+        existing = frappe.get_all(
+            "Payment Entry Reference",
+            filters={"reference_doctype": "Sales Invoice", "reference_name": si.name},
+            pluck="parent"
+        )
+        if existing:
+            return existing[0]
+
+        branch_mop_link = si.branch_link_mode_of_payment_a_002
+        if not branch_mop_link:
+            frappe.throw("Branch link mode of payment not found in Sales Invoice.")
+
+        mop_name = frappe.get_value(
+            "Mode of Payment",
+            {"branch_link_mode_of_payment_a_001": branch_mop_link},
+            "name"
+        )
+        if not mop_name:
+            frappe.throw("No matching Mode of Payment found.")
+
+        mop_doc = frappe.get_doc("Mode of Payment", mop_name)
+
+        cash_account = None
+        for row in (mop_doc.accounts or []):
+            if row.company == si.company and row.default_account:
+                cash_account = row.default_account
+                break
+
+        if not cash_account:
+            frappe.throw(f"No default account found in Mode of Payment {mop_name} for company {si.company}.")
+
+        party_account = get_party_account("Customer", si.customer, si.company)
+        if not party_account:
+            frappe.throw("Customer receivable (party account) not found.")
+
+        amount = abs(si.outstanding_amount)
+
+        pe = frappe.new_doc("Payment Entry")
+        pe.company = si.company
+        pe.posting_date = si.posting_date or nowdate()
+        pe.mode_of_payment = mop_name
+        pe.party_type = "Customer"
+        pe.party = si.customer
+
+        pe.payment_type = "Pay"
+        pe.paid_from = cash_account
+        pe.paid_to = party_account
+
+        pe.party_account = party_account
+
+        pe.paid_amount = amount
+        pe.received_amount = amount
+
+        pe.paid_from_account_currency = get_account_currency(cash_account)
+        pe.paid_to_account_currency = get_account_currency(party_account)
+
+        pe.append("references", {
+            "reference_doctype": "Sales Invoice",
+            "reference_name": si.name,
+            "total_amount": si.grand_total,
+            "outstanding_amount": si.outstanding_amount,
+            "allocated_amount": si.outstanding_amount
+        })
+
+        pe.set_missing_values()
+        pe.insert(ignore_permissions=True)
+        pe.submit()
+
+        return pe.name
+
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "create_payment_entry_from_sales_invoice_cash_is_return_duplicate_4_cash_only")
+        raise
+
+
+
+
+
+
+# ======= END  Status (is_return): Create a payment entry from Sales Invoice 'Duplicate_4' – Cash Only ==============
+# ===============================================================
+# ===============================================================
+
+
+
+
+
+
+# ===============================================================
+# ===============================================================
+# ===============================================================
+
+
 
 
 

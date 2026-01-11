@@ -247,6 +247,7 @@ doc_events = {
         "on_submit": [
             # "payment_entry_test_001.payment_entry_test_001.payment_entry_py.create_payment_entry_from_sales_invoice",
             "payment_entry_test_001.payment_entry_test_001.payment_entry_py.create_payment_entry_from_sales_invoice_duplicate_3_cash_only",
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.create_payment_entry_from_sales_invoice_cash_is_return_duplicate_4_cash_only",
             # "payment_entry_test_001.payment_entry_test_001.payment_entry_py.create_print_msg",
         ],
         "validate": [
