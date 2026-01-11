@@ -1104,66 +1104,53 @@ def set_session_defaults(warehouse, branch):
 #  ======== V_3   Auto-Assign Naming Series for Sales Invoices Based on Branch and Sales Type  ========
 
 
-# OLD ::
-#
-# naming_series = "K8-.YYYY-.####"
-#
-# NEW ::
-#
-# naming_series = "Return-K8-.YYYY.-.####"
-
-# ===========================================================
-# ===========================================================
-
-
-
-
-# def build_naming_series(prefix, suffix, is_activated):
-#     """
-#     Helper function to build naming series with dynamic year format.
-#     """
-#     year_format = get_year_format(is_activated)
-#     return f"{prefix}-{year_format}.{suffix}"
-
-
-# --------------------------------------
-
-
 
 def get_year_format(is_activated):
     """
     Return year format based on activation status.
     """
-    # # return ".YYYY.-" if is_activated else "YYYY-"
-    # return ".MM.-.YYYY.-" if is_activated else "YYYY-"
     return ".MM.-.YY.-" if is_activated else "YYYY-"
 
 
 
+def is_factory_branch(branch: str) -> bool:
+    """
+    Any branch value that starts with 'مصنع' will be as a factory branch
+    """
+    branch = (branch or "").strip()
+    return branch.startswith("مصنع")
+
 
 def auto_assign_naming_series_for_sales_invoices(doc, method):
-
-    is_activated = frappe.db.get_single_value("rename_sales_invoices", "rename_sales_invoices_yyyy")
+    is_activated = frappe.db.get_single_value(
+        "rename_sales_invoices", "rename_sales_invoices_yyyy"
+    )
 
     if is_activated:
-        frappe.msgprint("✅ Application is Activated. (2028) Rename Sales Invoices To YYYY ", alert=True)
+        frappe.msgprint(
+            "✅ Application is Activated. (2030) Rename Sales Invoices To YYYY ",
+            alert=True,
+        )
     else:
-        frappe.msgprint("❌ Application is NOT Activated. Rename Sales Invoices To YYYY", alert=True)
+        frappe.msgprint(
+            "❌ Application is NOT Activated. Rename Sales Invoices To YYYY",
+            alert=True,
+        )
 
     branch = doc.get("branch_link_mode_of_payment_a_002")
     transaction_type = doc.get("select_sales_transactions_a_001")
     is_return = doc.get("is_return")
 
     naming_series = get_naming_series(branch, transaction_type, is_return, is_activated)
-
     doc.naming_series = naming_series
 
 
 def get_naming_series(branch, transaction_type, is_return, is_activated):
-    """
-    Centralized function to determine naming series based on parameters.
-    """
     year_format = get_year_format(is_activated)
+
+    branch = (branch or "").strip()
+    transaction_type = (transaction_type or "").strip()
+    factory = is_factory_branch(branch)
 
     branch_prefixes = {
         "الكيلو ٨": "K8-CASH",
@@ -1171,95 +1158,89 @@ def get_naming_series(branch, transaction_type, is_return, is_activated):
         "الكيلو ١٤ ورشة": "WR-CASH",
         "المدينة المنورة": "MD",
         "مكه": "MK",
-        "مصنع 1": "MF"
     }
 
-    if is_return:
-        if branch in branch_prefixes:
-            base_prefix = f"Return-{branch_prefixes[branch]}"
-
-
-            if branch in ["المدينة المنورة", "مكه", "مصنع 1"]:
-                if transaction_type == "مبيعات نقدية":
-                    return f"{base_prefix}-CASH-{year_format}.####"
-                elif transaction_type == "مبيعات - آجل":
-                    return f"{base_prefix}-CREDIT-{year_format}.####"
-                elif branch == "مصنع 1" and transaction_type == "مبيعات التصدير":
-                    return f"{base_prefix}-EXPORT-{year_format}.####"
-                elif branch == "مصنع 1":
-                    return f"Return-MF-CASH-{year_format}.####"
-                else:
-                    return f"{base_prefix}-{year_format}.####"
-            else:
-                return f"{base_prefix}-{year_format}.####"
-        else:
-            return f"Return-ACC-SINV-{year_format}"
-
-
+    if factory:
+        base_prefix = "MF"
     else:
-        if branch in branch_prefixes:
-            base_prefix = branch_prefixes[branch]
+        base_prefix = branch_prefixes.get(branch)
 
-            if branch in ["المدينة المنورة", "مكه"]:
-                if transaction_type == "مبيعات نقدية":
-                    return f"{base_prefix}-CASH-{year_format}.####"
-                elif transaction_type == "مبيعات - آجل":
-                    return f"{base_prefix}-CREDIT-{year_format}.####"
-                else:
-                    return f"{base_prefix}-{year_format}.####"
-            elif branch == "مصنع 1":
-                if transaction_type == "مبيعات نقدية":
-                    return f"MF-CASH-{year_format}.####"
-                elif transaction_type == "مبيعات - آجل":
-                    return f"MF-CREDIT-{year_format}.####"
-                elif transaction_type == "مبيعات التصدير":
-                    return f"MF-EXPORT-{year_format}.####"
-                else:
-                    return f"MF-CASH-{year_format}.####"
+    if not base_prefix:
+        return f"{'Return-' if is_return else ''}ACC-SINV-{year_format}"
+
+    if is_return:
+        base_prefix = f"Return-{base_prefix}"
+
+        if branch in ["المدينة المنورة", "مكه"] or factory:
+            if transaction_type == "مبيعات نقدية":
+                return f"{base_prefix}-CASH-{year_format}.####"
+            elif transaction_type == "مبيعات - آجل":
+                return f"{base_prefix}-CREDIT-{year_format}.####"
+            elif factory and transaction_type == "مبيعات التصدير":
+                return f"{base_prefix}-EXPORT-{year_format}.####"
             else:
                 return f"{base_prefix}-{year_format}.####"
+
+        return f"{base_prefix}-{year_format}.####"
+
+    if branch in ["المدينة المنورة", "مكه"]:
+        if transaction_type == "مبيعات نقدية":
+            return f"{base_prefix}-CASH-{year_format}.####"
+        elif transaction_type == "مبيعات - آجل":
+            return f"{base_prefix}-CREDIT-{year_format}.####"
         else:
-            return f"ACC-SINV-{year_format}"
+            return f"{base_prefix}-{year_format}.####"
+
+    if factory:
+        if transaction_type == "مبيعات نقدية":
+            return f"MF-CASH-{year_format}.####"
+        elif transaction_type == "مبيعات - آجل":
+            return f"MF-CREDIT-{year_format}.####"
+        elif transaction_type == "مبيعات التصدير":
+            return f"MF-EXPORT-{year_format}.####"
+        else:
+            return f"MF-CASH-{year_format}.####"
+
+    return f"{base_prefix}-{year_format}.####"
 
 
 @frappe.whitelist()
 def validate_invoice(docname):
-    """
-    Validate invoice naming series and transaction type.
-    """
     doc = frappe.get_doc("Sales Invoice", docname)
     valid = True
     message = ""
 
-
-    is_activated = frappe.db.get_single_value("rename_sales_invoices", "rename_sales_invoices_yyyy")
+    is_activated = frappe.db.get_single_value(
+        "rename_sales_invoices", "rename_sales_invoices_yyyy"
+    )
 
     expected_naming_series = compute_expected_naming_series(doc, is_activated)
 
-
     if not doc.naming_series or doc.naming_series != expected_naming_series:
         valid = False
-        message = f"اسم الفاتورة غير صحيح. النمط المتوقع هو: {expected_naming_series} برجاء حذف هذه الفاتورة وإنشاء فاتورة أخري والتأكد من الأختيارات"
+        message = (
+            f"اسم الفاتورة غير صحيح. النمط المتوقع هو: {expected_naming_series} "
+            "برجاء حذف هذه الفاتورة وإنشاء فاتورة أخري والتأكد من الأختيارات"
+        )
 
+    branch = doc.get("branch_link_mode_of_payment_a_002")
 
-    if doc.get("branch_link_mode_of_payment_a_002") == "مصنع 1":
-        sales_transaction = doc.get("select_sales_transactions_a_001", "").strip()
+    if is_factory_branch(branch):
+        sales_transaction = (doc.get("select_sales_transactions_a_001") or "").strip()
         valid_transactions = ["مبيعات نقدية", "مبيعات - آجل", "مبيعات التصدير", ""]
 
         if sales_transaction not in valid_transactions:
             valid = False
-            message = "حقل 'select_sales_transactions_a_001' ليس من الاختيارات الصحيحة لفرع مصنع 1"
+            message = "حقل 'select_sales_transactions_a_001' ليس من الاختيارات الصحيحة لفروع المصانع"
 
     return {"valid": valid, "message": message}
 
 
 def compute_expected_naming_series(doc, is_activated=None):
-    """
-    Compute the expected naming series for validation.
-    """
-
     if is_activated is None:
-        is_activated = frappe.db.get_single_value("rename_sales_invoices", "rename_sales_invoices_yyyy")
+        is_activated = frappe.db.get_single_value(
+            "rename_sales_invoices", "rename_sales_invoices_yyyy"
+        )
 
     branch = doc.get("branch_link_mode_of_payment_a_002")
     transaction_type = doc.get("select_sales_transactions_a_001")
@@ -1268,6 +1249,181 @@ def compute_expected_naming_series(doc, is_activated=None):
     return get_naming_series(branch, transaction_type, is_return, is_activated)
 
 
+
+# =======================================
+
+
+
+
+
+
+# # ======== V_a_02 =========
+#
+#
+# # OLD ::
+# #
+# # naming_series = "K8-.YYYY-.####"
+# #
+# # NEW ::
+# #
+# # naming_series = "Return-K8-.YYYY.-.####"
+#
+# # ===========================================================
+# # ===========================================================
+#
+#
+#
+#
+# # def build_naming_series(prefix, suffix, is_activated):
+# #     """
+# #     Helper function to build naming series with dynamic year format.
+# #     """
+# #     year_format = get_year_format(is_activated)
+# #     return f"{prefix}-{year_format}.{suffix}"
+#
+#
+# # --------------------------------------
+#
+#
+#
+# def get_year_format(is_activated):
+#     """
+#     Return year format based on activation status.
+#     """
+#     # # return ".YYYY.-" if is_activated else "YYYY-"
+#     # return ".MM.-.YYYY.-" if is_activated else "YYYY-"
+#     return ".MM.-.YY.-" if is_activated else "YYYY-"
+#
+#
+#
+#
+# def auto_assign_naming_series_for_sales_invoices(doc, method):
+#
+#     is_activated = frappe.db.get_single_value("rename_sales_invoices", "rename_sales_invoices_yyyy")
+#
+#     if is_activated:
+#         frappe.msgprint("✅ Application is Activated. (2028) Rename Sales Invoices To YYYY ", alert=True)
+#     else:
+#         frappe.msgprint("❌ Application is NOT Activated. Rename Sales Invoices To YYYY", alert=True)
+#
+#     branch = doc.get("branch_link_mode_of_payment_a_002")
+#     transaction_type = doc.get("select_sales_transactions_a_001")
+#     is_return = doc.get("is_return")
+#
+#     naming_series = get_naming_series(branch, transaction_type, is_return, is_activated)
+#
+#     doc.naming_series = naming_series
+#
+#
+# def get_naming_series(branch, transaction_type, is_return, is_activated):
+#     """
+#     Centralized function to determine naming series based on parameters.
+#     """
+#     year_format = get_year_format(is_activated)
+#
+#     branch_prefixes = {
+#         "الكيلو ٨": "K8-CASH",
+#         "الكيلو ١٤": "K14-CASH",
+#         "الكيلو ١٤ ورشة": "WR-CASH",
+#         "المدينة المنورة": "MD",
+#         "مكه": "MK",
+#         "مصنع 1": "MF"
+#     }
+#
+#     if is_return:
+#         if branch in branch_prefixes:
+#             base_prefix = f"Return-{branch_prefixes[branch]}"
+#
+#
+#             if branch in ["المدينة المنورة", "مكه", "مصنع 1"]:
+#                 if transaction_type == "مبيعات نقدية":
+#                     return f"{base_prefix}-CASH-{year_format}.####"
+#                 elif transaction_type == "مبيعات - آجل":
+#                     return f"{base_prefix}-CREDIT-{year_format}.####"
+#                 elif branch == "مصنع 1" and transaction_type == "مبيعات التصدير":
+#                     return f"{base_prefix}-EXPORT-{year_format}.####"
+#                 elif branch == "مصنع 1":
+#                     return f"Return-MF-CASH-{year_format}.####"
+#                 else:
+#                     return f"{base_prefix}-{year_format}.####"
+#             else:
+#                 return f"{base_prefix}-{year_format}.####"
+#         else:
+#             return f"Return-ACC-SINV-{year_format}"
+#
+#
+#     else:
+#         if branch in branch_prefixes:
+#             base_prefix = branch_prefixes[branch]
+#
+#             if branch in ["المدينة المنورة", "مكه"]:
+#                 if transaction_type == "مبيعات نقدية":
+#                     return f"{base_prefix}-CASH-{year_format}.####"
+#                 elif transaction_type == "مبيعات - آجل":
+#                     return f"{base_prefix}-CREDIT-{year_format}.####"
+#                 else:
+#                     return f"{base_prefix}-{year_format}.####"
+#             elif branch == "مصنع 1":
+#                 if transaction_type == "مبيعات نقدية":
+#                     return f"MF-CASH-{year_format}.####"
+#                 elif transaction_type == "مبيعات - آجل":
+#                     return f"MF-CREDIT-{year_format}.####"
+#                 elif transaction_type == "مبيعات التصدير":
+#                     return f"MF-EXPORT-{year_format}.####"
+#                 else:
+#                     return f"MF-CASH-{year_format}.####"
+#             else:
+#                 return f"{base_prefix}-{year_format}.####"
+#         else:
+#             return f"ACC-SINV-{year_format}"
+#
+#
+# @frappe.whitelist()
+# def validate_invoice(docname):
+#     """
+#     Validate invoice naming series and transaction type.
+#     """
+#     doc = frappe.get_doc("Sales Invoice", docname)
+#     valid = True
+#     message = ""
+#
+#
+#     is_activated = frappe.db.get_single_value("rename_sales_invoices", "rename_sales_invoices_yyyy")
+#
+#     expected_naming_series = compute_expected_naming_series(doc, is_activated)
+#
+#
+#     if not doc.naming_series or doc.naming_series != expected_naming_series:
+#         valid = False
+#         message = f"اسم الفاتورة غير صحيح. النمط المتوقع هو: {expected_naming_series} برجاء حذف هذه الفاتورة وإنشاء فاتورة أخري والتأكد من الأختيارات"
+#
+#
+#     if doc.get("branch_link_mode_of_payment_a_002") == "مصنع 1":
+#         sales_transaction = doc.get("select_sales_transactions_a_001", "").strip()
+#         valid_transactions = ["مبيعات نقدية", "مبيعات - آجل", "مبيعات التصدير", ""]
+#
+#         if sales_transaction not in valid_transactions:
+#             valid = False
+#             message = "حقل 'select_sales_transactions_a_001' ليس من الاختيارات الصحيحة لفرع مصنع 1"
+#
+#     return {"valid": valid, "message": message}
+#
+#
+# def compute_expected_naming_series(doc, is_activated=None):
+#     """
+#     Compute the expected naming series for validation.
+#     """
+#
+#     if is_activated is None:
+#         is_activated = frappe.db.get_single_value("rename_sales_invoices", "rename_sales_invoices_yyyy")
+#
+#     branch = doc.get("branch_link_mode_of_payment_a_002")
+#     transaction_type = doc.get("select_sales_transactions_a_001")
+#     is_return = doc.get("is_return")
+#
+#     return get_naming_series(branch, transaction_type, is_return, is_activated)
+#
+# # =======================================
 
 
 
