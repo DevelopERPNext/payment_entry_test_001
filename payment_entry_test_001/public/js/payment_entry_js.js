@@ -2188,6 +2188,511 @@ function validate_delivery_note_before_submit(frm) {
 
 
 
+// ==============================================
+// ==============================================
+
+
+// ==============================================
+// ==============================================
+
+
+
+// ==============================================
+// ==============================================
+// ==========  START Description: Enable Negative Stock for a Selected Warehouse Only During Material Transfer Stock Entries  ============
+
+
+
+// ===============================================================
+// ===============================================================
+// ======= SECTION 1: Enable Negative Stock for a Selected Warehouse Only ====================
+// ===============================================================
+// ===============================================================
+
+
+
+frappe.ui.form.on('Stock Entry', {
+
+    refresh: function(frm) {
+        if (frm.doc.stock_entry_type === "Material Transfer") {
+            frm.trigger('show_negative_stock_info');
+        }
+    },
+
+    stock_entry_type: function(frm) {
+        if (frm.doc.stock_entry_type === "Material Transfer") {
+            frm.trigger('show_negative_stock_info');
+        } else {
+            frm.dashboard.clear_headline();
+        }
+    },
+
+    from_warehouse: function(frm) {
+        if (frm.doc.stock_entry_type === "Material Transfer" && frm.doc.from_warehouse) {
+            frm.trigger('validate_negative_stock_permission');
+        }
+    },
+
+    show_negative_stock_info: function(frm) {
+        frappe.call({
+            method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.get_allowed_negative_stock_warehouse",
+            callback: function(r) {
+                if (r.message && r.message.is_enabled) {
+                    frm.dashboard.set_headline(
+                        `<span class="indicator orange">
+                            المخزون السالب مسموح فقط من مخزن - : <b>${r.message.allowed_warehouse}</b>
+                        </span>`
+                    );
+                }
+            }
+        });
+    },
+
+    validate_negative_stock_permission: function(frm) {
+        frappe.call({
+            method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.check_negative_stock_permission",
+            args: {
+                from_warehouse: frm.doc.from_warehouse,
+                stock_entry_type: frm.doc.stock_entry_type
+            },
+            callback: function(r) {
+                if (r.message) {
+                    if (r.message.allowed) {
+                        frappe.show_alert({
+                            message: r.message.message,
+                            indicator: 'green'
+                        }, 5);
+                    } else {
+                        frappe.show_alert({
+                            message: r.message.message,
+                            indicator: 'orange'
+                        }, 5);
+                    }
+                }
+            }
+        });
+    },
+
+    validate: function(frm) {
+        if (frm.doc.stock_entry_type === "Material Transfer") {
+            frm.trigger('check_items_stock');
+        }
+    },
+
+    check_items_stock: function(frm) {
+        frm.doc.items.forEach(function(item) {
+            let source_warehouse = item.s_warehouse || frm.doc.from_warehouse;
+
+            if (source_warehouse && item.item_code && item.qty) {
+                frappe.call({
+                    method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.check_item_stock_availability",
+                    args: {
+                        item_code: item.item_code,
+                        warehouse: source_warehouse,
+                        required_qty: item.qty
+                    },
+                    async: false,
+                    callback: function(r) {
+                        if (r.message && r.message.is_negative) {
+
+                        }
+                    }
+                });
+            }
+        });
+    }
+});
+
+
+frappe.ui.form.on('Stock Entry Detail', {
+
+    item_code: function(frm, cdt, cdn) {
+        let row = locals[cdt][cdn];
+        if (frm.doc.stock_entry_type === "Material Transfer") {
+            frm.trigger('check_single_item_stock', row);
+        }
+    },
+
+    qty: function(frm, cdt, cdn) {
+        let row = locals[cdt][cdn];
+        if (frm.doc.stock_entry_type === "Material Transfer") {
+            frm.trigger('check_single_item_stock', row);
+        }
+    },
+
+    s_warehouse: function(frm, cdt, cdn) {
+        let row = locals[cdt][cdn];
+        if (frm.doc.stock_entry_type === "Material Transfer") {
+            frm.trigger('check_single_item_stock', row);
+        }
+    }
+});
+
+
+
+
+
+// ===============================================================
+// ===============================================================
+// ======= SECTION 2: Fix Basic Rate in Material Transfer ====================
+// ===============================================================
+// ===============================================================
+
+
+
+
+
+
+frappe.ui.form.on('Stock Entry', {
+
+    setup_fix_rate_feature: function(frm) {
+        frappe.call({
+            method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.get_fix_rate_status",
+            callback: function(r) {
+                if (r.message && r.message.is_enabled) {
+                    frm.dashboard.add_comment(
+                        __('✅ تثبيت السعر مفعل'),
+                        'blue',
+                        true
+                    );
+
+                    apply_rates_from_storage(frm);
+
+                    if (frm.doc.docstatus === 0) {
+                        frm.add_custom_button(__('إدخال سعر يدوي'), function() {
+                            show_rate_dialog(frm);
+                        }, __('الأسعار'));
+                    }
+                }
+            }
+        });
+    },
+
+    before_save: function(frm) {
+        if (frm.doc.stock_entry_type === "Material Transfer") {
+            save_rates_to_storage(frm);
+        }
+    },
+
+    after_save: function(frm) {
+        if (frm.doc.stock_entry_type === "Material Transfer") {
+            setTimeout(function() {
+                apply_rates_after_save(frm);
+            }, 300);
+        }
+    }
+});
+
+
+frappe.ui.form.on('Stock Entry Detail', {
+
+    basic_rate: function(frm, cdt, cdn) {
+        if (frm.doc.stock_entry_type === "Material Transfer") {
+            let row = locals[cdt][cdn];
+            if (flt(row.basic_rate) > 0) {
+                // localStorage
+                save_single_rate_to_storage(frm.doc.name, row);
+                frappe.model.set_value(cdt, cdn, 'amount', flt(row.qty) * flt(row.basic_rate));
+            }
+        }
+    },
+
+    qty: function(frm, cdt, cdn) {
+        let row = locals[cdt][cdn];
+        if (flt(row.basic_rate) > 0) {
+            frappe.model.set_value(cdt, cdn, 'amount', flt(row.qty) * flt(row.basic_rate));
+            //  localStorage
+            if (frm.doc.stock_entry_type === "Material Transfer") {
+                save_single_rate_to_storage(frm.doc.name, row);
+            }
+        }
+    }
+});
+
+
+// ===============================================================
+// ======= Helper Functions for Fix Rate ========================
+// ===============================================================
+
+function get_storage_key(docname) {
+    return 'stock_entry_rates_' + (docname || 'new');
+}
+
+
+function save_rates_to_storage(frm) {
+    let rates = {};
+
+    frm.doc.items.forEach(function(item, index) {
+        if (flt(item.basic_rate) > 0) {
+            rates[item.name || ('new_' + index)] = {
+                item_code: item.item_code,
+                idx: item.idx,
+                basic_rate: flt(item.basic_rate),
+                qty: flt(item.qty),
+                amount: flt(item.amount)
+            };
+        }
+    });
+
+    if (Object.keys(rates).length > 0) {
+        let key = get_storage_key(frm.doc.name);
+        localStorage.setItem(key, JSON.stringify(rates));
+        console.log('💾 Saved rates to localStorage:', rates);
+    }
+}
+
+
+function save_single_rate_to_storage(docname, row) {
+    let key = get_storage_key(docname);
+    let rates = {};
+
+    try {
+        let stored = localStorage.getItem(key);
+        if (stored) {
+            rates = JSON.parse(stored);
+        }
+    } catch(e) {}
+
+    rates[row.name || ('idx_' + row.idx)] = {
+        item_code: row.item_code,
+        idx: row.idx,
+        basic_rate: flt(row.basic_rate),
+        qty: flt(row.qty),
+        amount: flt(row.basic_rate) * flt(row.qty)
+    };
+
+    localStorage.setItem(key, JSON.stringify(rates));
+}
+
+
+function apply_rates_from_storage(frm) {
+    let key = get_storage_key(frm.doc.name);
+    let stored = localStorage.getItem(key);
+
+    if (!stored) return;
+
+    try {
+        let rates = JSON.parse(stored);
+        let needs_apply = false;
+
+        frm.doc.items.forEach(function(item) {
+            if (flt(item.basic_rate) == 0) {
+                let rate_data = find_rate_for_item(rates, item);
+                if (rate_data && flt(rate_data.basic_rate) > 0) {
+                    needs_apply = true;
+                }
+            }
+        });
+
+        if (needs_apply) {
+            apply_rates_to_server(frm, rates);
+        }
+    } catch(e) {
+        console.error('Error applying rates:', e);
+    }
+}
+
+
+function apply_rates_after_save(frm) {
+    let key = get_storage_key(frm.doc.name);
+    let stored = localStorage.getItem(key);
+
+    if (!stored) return;
+
+    try {
+        let rates = JSON.parse(stored);
+        apply_rates_to_server(frm, rates);
+    } catch(e) {
+        console.error('Error:', e);
+    }
+}
+
+
+function find_rate_for_item(rates, item) {
+    if (rates[item.name]) {
+        return rates[item.name];
+    }
+
+    for (let key in rates) {
+        let data = rates[key];
+        if (data.item_code === item.item_code && data.idx === item.idx) {
+            return data;
+        }
+    }
+
+    return null;
+}
+
+
+function apply_rates_to_server(frm, rates) {
+    frappe.call({
+        method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.apply_saved_rates",
+        args: {
+            docname: frm.doc.name,
+            rates_json: JSON.stringify(rates)
+        },
+        async: true,
+        callback: function(r) {
+            if (r.message && r.message.success) {
+                // remove localStorage
+                let key = get_storage_key(frm.doc.name);
+                localStorage.removeItem(key);
+
+                frappe.show_alert({
+                    message: __('✅ تم تثبيت الأسعار: ') + r.message.message,
+                    indicator: 'green'
+                }, 5);
+
+                frm.reload_doc();
+            } else if (r.message && !r.message.success) {
+                console.log('Rate apply message:', r.message.message);
+            }
+        }
+    });
+}
+
+
+function show_rate_dialog(frm) {
+    let fields = [
+        {
+            fieldtype: 'HTML',
+            options: '<p class="text-muted">أدخل السعر للأصناف</p>'
+        }
+    ];
+
+    frm.doc.items.forEach(function(item) {
+        fields.push({
+            fieldtype: 'Currency',
+            fieldname: 'rate_' + item.name,
+            label: item.item_code + ' (الكمية: ' + item.qty + ')',
+            default: item.basic_rate || 0
+        });
+    });
+
+    let d = new frappe.ui.Dialog({
+        title: __('إدخال الأسعار'),
+        fields: fields,
+        primary_action_label: __('تطبيق'),
+        primary_action: function(values) {
+            let updates = [];
+
+            frm.doc.items.forEach(function(item) {
+                let rate = values['rate_' + item.name];
+                if (flt(rate) > 0) {
+                    updates.push({
+                        name: item.name,
+                        rate: flt(rate)
+                    });
+                }
+            });
+
+            if (updates.length > 0) {
+                apply_manual_rates(frm, updates, d);
+            } else {
+                frappe.msgprint(__('لم يتم إدخال أي أسعار'));
+            }
+        }
+    });
+
+    d.show();
+}
+
+
+function apply_manual_rates(frm, updates, dialog) {
+    let completed = 0;
+
+    updates.forEach(function(update) {
+        frappe.call({
+            method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.update_single_item_rate",
+            args: {
+                docname: frm.doc.name,
+                item_name: update.name,
+                rate: update.rate
+            },
+            async: false,
+            callback: function(r) {
+                if (r.message && r.message.success) {
+                    completed++;
+                }
+            }
+        });
+    });
+
+    dialog.hide();
+
+    frappe.show_alert({
+        message: __('تم تحديث {0} صنف', [completed]),
+        indicator: 'green'
+    }, 3);
+
+    frm.reload_doc();
+}
+
+
+
+
+
+
+frappe.ui.form.on('Stock Entry', {
+
+    before_save: function(frm) {
+        if (frm.doc.stock_entry_type === "Material Transfer") {
+            // Check for items without bundle
+            frm.doc.items.forEach(function(item) {
+                if (!item.serial_and_batch_bundle && item.item_code) {
+                    // Will be handled by server-side
+                    console.log('Item needs bundle:', item.item_code);
+                }
+            });
+        }
+    },
+
+    before_submit: function(frm) {
+        return new Promise((resolve, reject) => {
+            if (frm.doc.stock_entry_type !== "Material Transfer") {
+                resolve();
+                return;
+            }
+
+            // Check if any items need bundles
+            let items_need_bundle = frm.doc.items.filter(item => {
+                return !item.serial_and_batch_bundle;
+            });
+
+            if (items_need_bundle.length > 0) {
+                frappe.call({
+                    method: "payment_entry_test_001.payment_entry_test_001.payment_entry_py.prepare_bundles_before_submit",
+                    args: {
+                        docname: frm.doc.name
+                    },
+                    async: false,
+                    callback: function(r) {
+                        if (r.message && r.message.success) {
+                            frm.reload_doc();
+                            setTimeout(() => resolve(), 500);
+                        } else {
+                            resolve();
+                        }
+                    }
+                });
+            } else {
+                resolve();
+            }
+        });
+    }
+});
+
+
+
+
+
+// ==========  END  Description: Enable Negative Stock for a Selected Warehouse Only During Material Transfer Stock Entries ============
+// ==============================================
+// ==============================================
+
+
+
+
 
 // ==============================================
 // ==============================================

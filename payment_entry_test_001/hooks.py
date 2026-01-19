@@ -241,6 +241,11 @@ app_include_css = "/assets/payment_entry_test_001/css/font_style.css"
 # }
 
 
+override_doctype_class = {
+    "Serial and Batch Bundle": "payment_entry_test_001.overrides.serial_batch_bundle.CustomSerialandBatchBundle"
+}
+
+
 doc_events = {
     "Sales Invoice": {
         # "validate": [
@@ -278,6 +283,28 @@ doc_events = {
     #         "payment_entry_test_001.payment_entry_test_001.payment_entry_py.get_all_child_table_values",
     #     ],
     # },
+    "Stock Entry": {
+        "before_validate": [
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.before_validate_stock_entry",
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.prepare_batch_items_for_negative_stock"
+        ],
+        "before_save": [
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.validate_and_allow_negative_stock",
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.auto_create_bundles_on_save"
+        ],
+        "validate": [
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.validate_and_allow_negative_stock",
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.skip_serial_batch_for_negative_stock"
+        ],
+        "before_submit": [
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.validate_and_allow_negative_stock",
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.skip_serial_batch_for_negative_stock",
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.create_dummy_batch_for_negative_stock"
+        ],
+        "on_submit": [
+            "payment_entry_test_001.payment_entry_test_001.payment_entry_py.validate_and_allow_negative_stock"
+        ]
+    },
 }
 
 
@@ -293,6 +320,7 @@ doctype_js = {
     "Material Request": "public/js/payment_entry_js.js",
     "Quotation": "public/js/payment_entry_js.js",
     "Delivery Note": "public/js/payment_entry_js.js",
+    "Stock Entry": "public/js/payment_entry_js.js",
 }
 
 

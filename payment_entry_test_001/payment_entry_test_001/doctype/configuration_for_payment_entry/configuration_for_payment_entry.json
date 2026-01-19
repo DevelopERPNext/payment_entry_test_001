@@ -8,7 +8,10 @@
   "configuration_to_enable_batch_processing",
   "enable_table_batch_processing_data",
   "section_break_uphb",
-  "generate_sales_invoice_only_from_delivery_note"
+  "generate_sales_invoice_only_from_delivery_note",
+  "section_break_iqkq",
+  "enable_negative_stock_for_a_selected_warehouse_check",
+  "enable_negative_stock_for_a_selected_warehouse_link"
  ],
  "fields": [
   {
@@ -32,13 +35,42 @@
    "fieldname": "generate_sales_invoice_only_from_delivery_note",
    "fieldtype": "Check",
    "label": "Generate Sales Invoice only from Delivery Note"
+  },
+  {
+   "fieldname": "section_break_iqkq",
+   "fieldtype": "Section Break",
+   "label": "Enable Negative Stock for a Selected Warehouse Section"
+  },
+  {
+   "default": "0",
+   "description": "\"Enable Negative Stock for a Selected Warehouse Only During Material Transfer Stock Entries\"\n\n",
+   "fieldname": "enable_negative_stock_for_a_selected_warehouse_check",
+   "fieldtype": "Check",
+   "label": "Enable Negative Stock for a Selected Warehouse check"
+  },
+  {
+   "fieldname": "enable_negative_stock_for_a_selected_warehouse_link",
+   "fieldtype": "Link",
+   "label": "Enable Negative Stock for a Selected Warehouse Link",
+   "options": "Warehouse"
+  },
+  {
+      "fieldname": "fix_rate_section",
+      "fieldtype": "Section Break",
+      "label": "Fix Rate Settings"
+  },
+  {
+      "fieldname": "enable_fix_basic_rate_in_material_transfer",
+      "fieldtype": "Check",
+      "label": "Enable Fix Basic Rate in Material Transfer",
+      "default": "0"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-01-12 16:03:10.836758",
+ "modified": "2026-01-19 11:40:09.649518",
  "modified_by": "m.khatab@punditnet.com",
  "module": "Payment Entry Test 001",
  "name": "configuration_for_payment_entry",
@@ -55,12 +87,12 @@
    "write": 1
   },
   {
-    "role": "All",
-    "read": 1,
-    "write": 1,
-    "print": 1,
-    "email": 1,
-    "share": 1
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "All",
+   "share": 1,
+   "write": 1
   }
  ],
  "row_format": "Dynamic",
