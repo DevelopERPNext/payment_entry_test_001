@@ -1790,9 +1790,9 @@ frappe.ui.form.on("Delivery Note", {
         validate_and_update_checkbox(frm);
     },
 
-    before_save(frm) {
-        return check_config_and_branch_before_save(frm);
-    }
+//    before_save(frm) {
+//        return check_config_and_branch_before_save(frm);
+//    }
 });
 
 function check_batch_processing_on_load(frm) {
